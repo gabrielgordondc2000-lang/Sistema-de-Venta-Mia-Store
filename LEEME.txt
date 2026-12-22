@@ -23,3 +23,12 @@ IMPORTANTE
 
 Visual in this file was generated with Microsoft Copilot.
 La imagen de fondo fue generada con Microsoft Copilot.
+
+
+ACTUALIZACIÓN DE NAVEGACIÓN, EXCEL Y COMPROBANTES
+- Los accesos principales están en la cabecera y Cerrar sesión también está allí.
+- En Respaldos puedes descargar/restaurar un libro Excel integral (.xlsx) y un respaldo JSON.
+- El Excel integral contiene los registros de productos, clientes, ventas, categorías, configuración, módulos complementarios y cuentas locales. No edites la columna Registro JSON si piensas restaurarlo.
+- Excel funciona aquí como formato de respaldo/intercambio; los datos activos siguen en el almacenamiento local del navegador. No es una base de datos compartida en tiempo real entre computadoras.
+- En la vista del comprobante, Imprimir / Guardar PDF abre el diálogo de impresión del navegador. Elige “Guardar como PDF” y activa los gráficos/fondos si el navegador lo solicita. Se utiliza la misma plantilla visible y se conserva el ancho de contenido configurado (58 mm, 80 mm o A4); el tamaño final de página también depende de las opciones del diálogo de impresión.
+- Los documentos generados son representaciones impresas. Para comprobantes electrónicos oficiales se requiere integración con SUNAT/PSE/OSE.

@@ -533,6 +533,7 @@ const defaultConfig = {
     `;
     document.getElementById('receipt-modal').classList.add('open');
   }
+  window.printReceipt = function(){ if(!document.getElementById('receipt-area')?.innerHTML.trim()) return showToast('No hay comprobante para imprimir.',true); window.print(); };
 
   // Nuevo Producto
   /* 13. NUEVOS PRODUCTOS E INVENTARIO: registro, edición y eliminación. */

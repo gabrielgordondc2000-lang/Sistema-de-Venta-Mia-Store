@@ -72,6 +72,8 @@
     }
     nav.desktop-nav button:hover { background: var(--surface-2); color: var(--text); }
     nav.desktop-nav button.active { background: var(--primary); color: #fff; }
+    header .header-logout { flex-shrink: 0; background: #991b1b; color: #fff; border: 0; border-radius: 9px; padding: .55rem .75rem; font-weight: 700; cursor: pointer; }
+    header .header-logout:hover { background: #7f1d1d; color: #fff; }
 
     nav.mobile-nav {
       display: none; position: fixed; bottom: 0; left: 0; right: 0;
@@ -326,14 +328,26 @@
       #toast { bottom: 4.6rem; left: 0.85rem; right: 0.85rem; text-align: center; }
     }
 
-    /* IMPRESIÓN: mostrar únicamente el comprobante */
+    /* IMPRESIÓN / GUARDAR PDF: usa el mismo HTML del comprobante mostrado en pantalla. */
+    @page { margin: 5mm; }
+    @page receipt-ticket-58 { size: auto; margin: 2mm; }
+    @page receipt-ticket-80 { size: auto; margin: 3mm; }
+    @page receipt-a4 { size: A4 portrait; margin: 10mm; }
     @media print {
-      body * { visibility: hidden; }
-      #receipt-modal, #receipt-modal * { visibility: visible; }
-      #receipt-modal { position: absolute; left: 0; top: 0; width: 100%; background: #fff; display: block !important; padding: 0; }
-      #receipt-modal .modal { box-shadow: none; border: none; max-width: 100% !important; width: 100% !important; padding: 0; background: #fff; }
-      #receipt-area { box-shadow: none !important; margin: 0 auto; }
-      .no-print { display: none !important; }
+      html, body { background: #fff !important; color: #111827 !important; min-height: 0 !important; }
+      body * { visibility: hidden !important; }
+      #receipt-modal, #receipt-modal * { visibility: visible !important; }
+      #receipt-modal { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; min-height: 0 !important; background: #fff !important; display: block !important; padding: 0 !important; margin: 0 !important; }
+      #receipt-modal .modal { box-shadow: none !important; border: 0 !important; max-width: none !important; width: 100% !important; max-height: none !important; overflow: visible !important; padding: 0 !important; margin: 0 !important; background: #fff !important; }
+      #receipt-area { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; margin: 0 auto !important; overflow: visible !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      #receipt-area.size-58mm { width: 54mm !important; page: receipt-ticket-58; font-size: 9pt !important; }
+      #receipt-area.size-80mm { width: 74mm !important; page: receipt-ticket-80; font-size: 9.5pt !important; }
+      #receipt-area.size-a4 { width: 100% !important; max-width: none !important; page: receipt-a4; font-size: 10pt !important; }
+      #receipt-area .doc-banner { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      #receipt-area .doc-table { width: 100% !important; border-collapse: collapse !important; }
+      #receipt-area tr, #receipt-area img { break-inside: avoid !important; }
+      #receipt-area .doc-footer { break-inside: avoid !important; }
+      #receipt-modal .modal-actions, .no-print { display: none !important; }
     }
 
 /* Importe final expresado en letras en boleta y factura */
@@ -684,9 +698,8 @@ body header.no-print .brand-shimmer {background:linear-gradient(90deg,#fff,#00e5
 @media print {body header.no-print {display:none !important;}}
 
 /* MIA STORE 2.2: módulos administrativos */
-.quick-nav {display:flex;gap:.45rem;overflow-x:auto;padding:.55rem 1rem;background:#080e1c;border-bottom:1px solid rgba(0,229,255,.2);}
-.quick-nav button {flex-shrink:0;background:#151e33;color:#dce9ff;border:1px solid #354563;border-radius:999px;padding:.42rem .75rem;cursor:pointer;font-size:.76rem;font-weight:700;}
-.quick-nav button:hover {border-color:#00e5ff;color:#fff;}
+.quick-nav {display:none !important;}
+
 .addon-kpis {display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.8rem;margin:1rem 0;}
 .addon-kpi {padding:1rem;border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:13px;background:var(--surface-2);}
 .addon-kpi small {display:block;color:var(--text-muted);margin-bottom:.3rem;}
@@ -705,7 +718,7 @@ body header.no-print .brand-shimmer {background:linear-gradient(90deg,#fff,#00e5
 .chart-col .chart-bar {width:75%;max-width:80px;background:linear-gradient(180deg,#00e5ff,var(--primary));border-radius:6px 6px 0 0;min-height:3px;}
 .chart-col strong {font-size:.73rem;}
 .backup-warning {color:#b45309;font-weight:700;margin:1rem 0;}
-@media(max-width:768px){.quick-nav{padding:.45rem .7rem;}.addon-form{grid-template-columns:1fr;}}
+@media(max-width:768px){.addon-form{grid-template-columns:1fr;}}
 @media print {.quick-nav{display:none !important;}}
 
 /* MÍA STORE 2.3: acceso y recuperación de contraseña */
@@ -730,3 +743,8 @@ body header.no-print .brand-shimmer {background:linear-gradient(90deg,#fff,#00e5
 .auth-disclaimer {display:block;color:#94a3b8;font-size:.72rem;line-height:1.4;margin-top:1rem;}
 #user-form[hidden] {display:none !important;}
 body.login-locked {overflow:hidden;}
+
+/* Navegación superior: acceso de salida integrado en la cabecera. */
+header .header-logout{background:#991b1b!important;color:#fff!important;border-radius:9px!important;}
+header .header-logout:hover{background:#7f1d1d!important;color:#fff!important;}
+@media(max-width:1100px){header{align-items:flex-start;flex-direction:column;}nav.desktop-nav{width:100%;}}

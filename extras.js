@@ -45,3 +45,49 @@ const originalDeleteProduct=deleteProduct;
 deleteProduct=function(id){if(!isAdmin())return showToast('Solo administrador.',true);originalDeleteProduct(id);};
 /* No guardar PIN en exportaciones compartidas sin advertencia: el JSON es privado. */
 renderDashboard();
+
+
+/* Libro Excel integral: respaldo/restauración de los módulos de MÍA STORE.
+   El archivo es una copia editable/importable; el almacenamiento activo sigue siendo local. */
+async function exportExcelBackup(){
+  try{
+    if(typeof JSZip==='undefined')throw Error('No se encontró el componente Excel.');
+    const sections={productos:products,clientes:clients,ventas:sales,categorias:categories,configuracion:config,modulos:extra,usuarios:authStore};
+    const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+    const col=n=>{let x='';for(n++;n;n=Math.floor((n-1)/26))x=String.fromCharCode(65+(n-1)%26)+x;return x;};
+    const rows=[['Módulo','Registro JSON','Nota'],['META',JSON.stringify({format:'MIA_STORE_EXCEL_BACKUP',version:1,created:new Date().toISOString()}),'No editar esta fila']];
+    for(const [name,value] of Object.entries(sections)){
+      if(Array.isArray(value)){for(const record of value)rows.push([name,JSON.stringify(record),'']);}
+      else rows.push([name,JSON.stringify(value),'']);
+    }
+    const xmlRows=rows.map((row,i)=>`<row r="${i+1}">${row.map((v,j)=>`<c r="${col(j)}${i+1}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`).join('')}</row>`).join('');
+    const zip=new JSZip();
+    zip.file('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+    zip.file('_rels/.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+    zip.file('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Base MIA STORE" sheetId="1" r:id="rId1"/></sheets></workbook>');
+    zip.file('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+    zip.file('xl/worksheets/sheet1.xml',`<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${xmlRows}</sheetData></worksheet>`);
+    const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`mia_store_base_datos_${isoDay(new Date())}.xlsx`;a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);showToast('Base de datos Excel descargada.');
+  }catch(e){showToast(e.message||'No se pudo crear el Excel.',true);}
+}
+async function importExcelBackup(event){
+  const input=event.target,file=input.files?.[0];if(!file)return;
+  try{
+    if(typeof JSZip==='undefined')throw Error('No se encontró el componente Excel.');
+    if(!/\.xlsx$/i.test(file.name)||file.size>25*1024*1024)throw Error('Selecciona un archivo .xlsx de hasta 25 MB.');
+    const zip=await JSZip.loadAsync(file),parser=new DOMParser();
+    const read=async path=>{const f=zip.file(path);if(!f)throw Error('El Excel no contiene la hoja esperada.');const d=parser.parseFromString(await f.async('string'),'application/xml');if(d.querySelector('parsererror'))throw Error('El archivo Excel no es válido.');return d;};
+    const wb=await read('xl/workbook.xml'),sheet=wb.getElementsByTagName('sheet')[0];if(!sheet)throw Error('No hay hojas en el Excel.');
+    const rid=sheet.getAttribute('r:id')||sheet.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');const rels=await read('xl/_rels/workbook.xml.rels');const rel=[...rels.getElementsByTagName('Relationship')].find(x=>x.getAttribute('Id')===rid);if(!rel)throw Error('No se encontró la hoja de datos.');
+    const target=rel.getAttribute('Target').replace(/^\//,'').replace(/^xl\//,'');const doc=await read('xl/'+target);let shared=[];if(zip.file('xl/sharedStrings.xml')){const ss=await read('xl/sharedStrings.xml');shared=[...ss.getElementsByTagName('si')].map(si=>[...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));}
+    const cellText=c=>{const t=c.getAttribute('t');if(t==='inlineStr')return [...c.getElementsByTagName('t')].map(x=>x.textContent).join('');const v=c.getElementsByTagName('v')[0]?.textContent||'';return t==='s'?(shared[Number(v)]||''):v;};
+    const rows=[...doc.getElementsByTagName('row')].map(r=>{const vals=[];[...r.getElementsByTagName('c')].forEach(c=>{const letters=(c.getAttribute('r')||'A').match(/^[A-Z]+/)[0];let n=0;for(const ch of letters)n=n*26+ch.charCodeAt(0)-64;vals[n-1]=cellText(c);});return vals;});
+    if(rows[0]?.[0]!=='Módulo'||rows[0]?.[1]!=='Registro JSON')throw Error('No es una base Excel de MÍA STORE. Descarga primero el respaldo desde el sistema.');
+    const data={productos:[],clientes:[],ventas:[],categorias:[],configuracion:null,modulos:null,usuarios:null};
+    for(const row of rows.slice(1)){if(!row[0]||!row[1])continue;let value;try{value=JSON.parse(row[1]);}catch{throw Error(`Registro JSON inválido en módulo ${row[0]}.`);}if(row[0]==='META'){if(value.format!=='MIA_STORE_EXCEL_BACKUP')throw Error('Formato de respaldo Excel no reconocido.');continue;}if(Array.isArray(data[row[0]]))data[row[0]].push(value);else if(Object.prototype.hasOwnProperty.call(data,row[0]))data[row[0]]=value;}
+    if(!Array.isArray(data.productos)||!Array.isArray(data.clientes)||!Array.isArray(data.ventas)||!Array.isArray(data.categorias)||!data.configuracion||!data.modulos)throw Error('El Excel está incompleto o fue modificado.');
+    if(!confirm('Restaurar este Excel reemplazará productos, clientes, ventas, configuración, categorías, caja, compras, servicios y usuarios de este navegador. ¿Continuar?'))return;
+    products=data.productos;clients=data.clientes;sales=data.ventas;categories=data.categorias;config=data.configuracion;extra={...extraDefault(),...data.modulos};extra.cash={...extraDefault().cash,...(extra.cash||{})};if(data.usuarios&&Array.isArray(data.usuarios.accounts))authStore=data.usuarios;
+    saveData();saveExtra();saveAuth();applyConfigUI();refreshCategories();renderPOS();renderInventory();renderClients();renderDashboard();logoutLocal();showToast('Base Excel restaurada. Inicia sesión nuevamente.');
+  }catch(e){showToast(e.message||'No se pudo restaurar el Excel.',true);}finally{input.value='';}
+}
