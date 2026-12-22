@@ -1,0 +1,539 @@
+<!-- ===================================================================
+     MIA STORE - ESTRUCTURA DE LA PÁGINA (HTML)
+     Guía: encabezado/menú, módulos de Venta, Nuevo Producto, Inventario,
+     Clientes, Reportes y Configuración; al final están las ventanas,
+     navegación móvil y conexión con app.js.
+     Para cambiar textos, etiquetas, campos o botones, buscar el módulo
+     correspondiente por su id (por ejemplo: tab-pos o tab-clientes).
+     =================================================================== -->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Mia Store - Venta e Inventario</title>
+  <link rel="stylesheet" href="styles.css">
+
+</head>
+<body class="theme-pink font-normal">
+
+<!-- ICONOS SVG REUTILIZABLES: se referencian desde los botones y menús. -->
+<svg style="display:none;" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="ico-store" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 8.2 6 3.8h12l2 4.4v11.1a1.7 1.7 0 0 1-1.7 1.7H5.7A1.7 1.7 0 0 1 4 19.3Z"/><path d="M3.8 8.2h16.4M8 8.3v2.1a4 4 0 0 0 8 0V8.3"/><path d="m8.2 16 2.2 2.1 5.4-5.1"/>
+  </symbol>
+  <symbol id="ico-pos" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
+  </symbol>
+  <symbol id="ico-add" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+  </symbol>
+  <symbol id="ico-inv" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>
+  </symbol>
+  <symbol id="ico-clients" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+  </symbol>
+  <symbol id="ico-reports" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+  </symbol>
+  <symbol id="ico-config" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+  </symbol>
+</svg>
+
+<!-- ENCABEZADO Y NAVEGACIÓN DE ESCRITORIO -->
+<div class="tech-ticker no-print"><div class="tech-ticker-track"><span>⚡ MÍA STORE · TECNOLOGÍA Y ACCESORIOS</span><span>◆ VENTAS · INVENTARIO · CLIENTES</span><span>✦ SERVICIO TÉCNICO ESPECIALIZADO</span><span>⚡ MÍA STORE · TECNOLOGÍA Y ACCESORIOS</span><span>◆ VENTAS · INVENTARIO · CLIENTES</span><span>✦ SERVICIO TÉCNICO ESPECIALIZADO</span></div></div>
+<header class="no-print">
+  <div class="logo">
+    <div class="logo-icon tech-emblem"><span class="tech-ring"></span><span class="tech-letter">M</span><span class="tech-dot"></span></div>
+    <span class="header-brand-text"><span id="header-store-name" class="brand-shimmer">Mia Store</span><small>Servicio Técnico y Venta de Accesorios</small></span>
+  </div>
+  <nav class="desktop-nav"><button data-tab="dashboard" onclick="switchTab('dashboard')">◈ Inicio</button><button data-tab="servicio" onclick="switchTab('servicio')">🔧 Servicio técnico</button><button data-tab="caja" onclick="switchTab('caja')">💰 Caja</button><button data-tab="compras" onclick="switchTab('compras')">📦 Compras</button><button data-tab="seguridad" onclick="switchTab('seguridad')">🔐 Usuarios</button><button data-tab="respaldo" onclick="switchTab('respaldo')">💾 Respaldos</button>
+    <button class="active" data-tab="pos" onclick="switchTab('pos')"><svg width="15" height="15"><use href="#ico-pos"/></svg>Venta</button>
+    <button data-tab="nuevo-prod" onclick="switchTab('nuevo-prod')"><svg width="15" height="15"><use href="#ico-add"/></svg>Nuevo Producto</button>
+    <button data-tab="inventario" onclick="switchTab('inventario')"><svg width="15" height="15"><use href="#ico-inv"/></svg>Inventario</button>
+    <button data-tab="clientes" onclick="switchTab('clientes')"><svg width="15" height="15"><use href="#ico-clients"/></svg>Clientes</button>
+    <button data-tab="analitica" onclick="switchTab('analitica')">📈 Análisis</button><button data-tab="reportes" onclick="switchTab('reportes')"><svg width="15" height="15"><use href="#ico-reports"/></svg>Reportes</button>
+    <button data-tab="config" onclick="switchTab('config')"><svg width="15" height="15"><use href="#ico-config"/></svg>Configuración</button>
+  </nav>
+</header>
+
+<div class="quick-nav no-print"><button onclick="logoutLocal()">🚪 Cerrar sesión</button><button onclick="switchTab('dashboard')">◈ Inicio</button><button onclick="switchTab('servicio')">🔧 Servicio</button><button onclick="switchTab('caja')">💰 Caja</button><button onclick="switchTab('compras')">📦 Compras</button><button onclick="switchTab('seguridad')">🔐 Usuarios</button><button onclick="switchTab('respaldo')">💾 Respaldo</button></div>
+<main class="no-print">
+
+<section id="tab-dashboard" class="tab-content"><div class="card"><h2>◈ Panel de inicio</h2><p class="section-hint">Resumen de ventas, ganancias estimadas y existencias.</p><div id="dash-kpis" class="addon-kpis"></div><div class="addon-two"><div><h3>Ventas de los últimos 7 días</h3><div id="dash-chart" class="mini-chart"></div></div><div><h3>Alertas de inventario</h3><div id="dash-alerts"></div></div></div><h3>Productos más vendidos</h3><div id="dash-top"></div></div></section>
+<section id="tab-servicio" class="tab-content"><div class="card"><div class="card-header"><h2>🔧 Órdenes de servicio técnico</h2></div><form id="repair-form" class="addon-form"><input type="hidden" name="id"><label>Cliente<input name="client" required maxlength="100"></label><label>Teléfono<input name="phone" maxlength="30"></label><label>Marca y modelo<input name="device" required maxlength="120"></label><label>Problema reportado<input name="problem" required maxlength="300"></label><label>Diagnóstico<input name="diagnosis" maxlength="300"></label><label>Presupuesto (S/)<input type="number" name="budget" min="0" step="0.01" value="0"></label><label>Estado<select name="status"><option>Recibido</option><option>En diagnóstico</option><option>En reparación</option><option>Listo</option><option>Entregado</option></select></label><label>Entrega prevista<input type="date" name="due"></label><div class="addon-form-actions"><button type="submit" class="btn btn-primary">Guardar orden</button><button type="reset" class="btn btn-outline">Limpiar</button></div></form><div id="repair-list" class="addon-list"></div></div></section>
+<section id="tab-caja" class="tab-content"><div class="card"><h2>💰 Control de caja</h2><p class="section-hint">Registro local de apertura, efectivo recibido y movimientos manuales.</p><div id="cash-status" class="addon-kpis"></div><div class="addon-actions"><label>Saldo inicial (S/)<input id="cash-opening" type="number" min="0" step="0.01" value="0"></label><button class="btn btn-primary" onclick="openCash()">Abrir caja</button><button class="btn btn-danger" onclick="closeCash()">Cerrar caja</button></div><form id="cash-form" class="addon-form"><label>Movimiento<select name="kind"><option value="ingreso">Ingreso</option><option value="gasto">Gasto</option></select></label><label>Concepto<input name="note" required maxlength="120"></label><label>Importe (S/)<input name="amount" type="number" required min="0.01" step="0.01"></label><button class="btn btn-primary">Registrar movimiento</button></form><div id="cash-history" class="addon-list"></div></div></section>
+<section id="tab-compras" class="tab-content"><div class="card"><h2>📦 Proveedores y compras</h2><div class="addon-two"><form id="supplier-form" class="addon-form"><h3>Nuevo proveedor</h3><label>Nombre<input name="name" required maxlength="120"></label><label>RUC o documento<input name="doc" maxlength="20"></label><label>Teléfono<input name="phone" maxlength="30"></label><button class="btn btn-primary">Guardar proveedor</button></form><form id="purchase-form" class="addon-form"><h3>Registrar compra y sumar stock</h3><label>Proveedor<select id="purchase-supplier" name="supplier" required></select></label><label>Producto<select id="purchase-product" name="product" required></select></label><label>Cantidad<input name="qty" type="number" min="1" step="1" required></label><label>Costo unitario (S/)<input name="cost" type="number" min="0" step="0.01" required></label><button class="btn btn-primary">Registrar compra</button></form></div><h3>Proveedores</h3><div id="supplier-list" class="addon-list"></div><h3>Compras recientes</h3><div id="purchase-list" class="addon-list"></div></div></section>
+<section id="tab-seguridad" class="tab-content"><div class="card"><h2>🔐 Usuarios y perfiles</h2><p class="section-hint">Inicio de sesión local con contraseña y pregunta de recuperación. No sustituye la autenticación con servidor.</p><div id="active-user"></div><form id="user-form" class="addon-form"><label>Nombre de usuario<input name="name" required maxlength="50" autocomplete="off"></label><label>Contraseña (mínimo 8 caracteres)<input name="password" type="password" minlength="8" required autocomplete="new-password"></label><label>Perfil<select name="role"><option value="vendedor">Vendedor</option><option value="admin">Administrador</option></select></label><label>Pregunta de recuperación<select name="question"><option value="mascota">¿Cómo se llamaba tu primera mascota?</option><option value="ciudad">¿En qué ciudad naciste?</option><option value="escuela">¿Cómo se llamaba tu primera escuela?</option><option value="frase">¿Cuál es tu palabra secreta?</option></select></label><label>Respuesta secreta<input name="answer" type="password" required minlength="3" autocomplete="off"></label><button class="btn btn-primary">Crear usuario</button></form><div id="user-list" class="addon-list"></div></div></section>
+<section id="tab-respaldo" class="tab-content"><div class="card"><h2>💾 Copias de seguridad</h2><p class="section-hint">Guarda productos, clientes, ventas, configuración, categorías, órdenes, caja, compras y usuarios en un archivo JSON.</p><div class="addon-actions"><button class="btn btn-primary" onclick="exportBackup()">⬇ Descargar copia completa</button><label class="btn btn-outline">⬆ Restaurar copia<input type="file" id="backup-file" accept=".json,application/json" onchange="importBackup(event)" hidden></label></div><p class="backup-warning">⚠ Restaurar reemplaza los datos actuales del navegador. Haz una copia antes.</p></div></section>
+<section id="tab-analitica" class="tab-content"><div class="card"><h2>📈 Reportes avanzados</h2><p class="section-hint">Ganancia bruta estimada según el costo actual registrado de cada producto. No incluye gastos ni impuestos adicionales.</p><div id="advanced-kpis" class="addon-kpis"></div><h3>Ventas por categoría</h3><div id="category-chart" class="mini-chart"></div><h3>Productos más vendidos</h3><div id="advanced-products" class="addon-list"></div></div></section>
+  <!-- POS -->
+  <!-- MÓDULO 1: PUNTO DE VENTA. Búsqueda, cliente, carrito y cobro. -->
+  <section id="tab-pos" class="tab-content active">
+    <div class="pos-grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="window-title">
+            <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-pos"/></svg></span>
+            <h2>Productos disponibles</h2>
+            
+          </div>
+        </div>
+
+        <div id="pos-stock-alert" class="stock-alert-banner"></div>
+
+        <div class="search-bar">
+          <input type="text" id="pos-search" placeholder="🔎 Escanea código de barras o busca..." oninput="renderPOS()" onkeydown="handleBarcodeEnter(event)">
+          <select id="pos-cat-filter" style="max-width: 185px;" onchange="renderPOS()">
+            <option value="Todos">Todas las categorías</option>
+            <option value="Cargadores">Cargadores</option>
+            <option value="Fundas">Fundas / Cases</option>
+            <option value="Audio">Audio / Audífonos</option>
+            <option value="Micas">Micas / Vidrios</option>
+            <option value="Cables">Cables</option>
+            <option value="Otros">Otros</option>
+          </select>
+        </div>
+        <div class="barcode-hint">💡 Escanea el código de barras (o escribe y presiona <strong>Enter</strong>) para agregar al carrito.</div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Foto</th><th>Código / Producto</th><th>Venta</th><th>Stock</th><th>Acción</th></tr>
+            </thead>
+            <tbody id="pos-products-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card receipt-panel">
+        <div class="window-title" style="margin-bottom:0.65rem;">
+          <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-store"/></svg></span>
+          <h2>Comprobante Electrónico</h2>
+          
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+          <div>
+            <label style="font-size:0.75rem;font-weight:700;">Tipo</label>
+            <select id="doc-type" onchange="updateDynamicClientPanel()">
+              <option value="BOLETA" id="opt-boleta">BOLETA ELECTRÓNICO (B001)</option>
+              <option value="FACTURA" id="opt-factura">FACTURA ELECTRÓNICO (F001)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:0.75rem;font-weight:700;">Pago</label>
+            <select id="doc-payment" onchange="updateChangeCalc()">
+              <option value="Efectivo">💵 Efectivo</option>
+              <option value="Yape / Plin">📱 Yape / Plin</option>
+              <option value="Tarjeta">💳 Tarjeta</option>
+              <option value="Crédito">🕒 Crédito</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="client-dynamic-panel">
+          <div style="display:flex; gap:0.4rem; align-items:center;">
+            <select id="pos-client" onchange="fillClientFields()" style="flex:1;"></select>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openClientModal()">+ Cliente</button>
+          </div>
+          <div class="client-dynamic-grid">
+            <div>
+              <label id="lbl-doc-num" style="font-size:0.72rem;font-weight:700;">DNI</label>
+              <input type="text" id="dyn-doc-num" placeholder="Número de documento">
+            </div>
+            <div>
+              <label id="lbl-doc-name" style="font-size:0.72rem;font-weight:700;">Nombre del cliente</label>
+              <input type="text" id="dyn-doc-name" placeholder="Nombre o Razón Social">
+            </div>
+          </div>
+          <div class="client-dynamic-grid" id="factura-extra-row" style="display:none;">
+            <div>
+              <label style="font-size:0.72rem;font-weight:700;">Dirección fiscal (Factura)</label>
+              <input type="text" id="dyn-address" placeholder="Av. / Jr. del cliente">
+            </div>
+            <div>
+              <label style="font-size:0.72rem;font-weight:700;">Correo / Celular</label>
+              <input type="text" id="dyn-contact" placeholder="Opcional">
+            </div>
+          </div>
+        </div>
+
+        <div id="cart-items" class="cart-items">
+          <p style="text-align:center;color:var(--text-muted);padding:1.5rem 0;">El carrito está vacío</p>
+        </div>
+
+        <div class="totals-row"><span>Op. Gravada (Subtotal):</span><span id="pos-subtotal">S/ 0.00</span></div>
+        <div class="totals-row"><span id="pos-igv-label">IGV (18%):</span><span id="pos-igv">S/ 0.00</span></div>
+        <div class="totals-row totals-final"><span>TOTAL:</span><span id="pos-total">S/ 0.00</span></div>
+
+        <!-- Vuelto de la venta -->
+        <div class="change-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+            <label for="cash-received" style="font-size:0.82rem;font-weight:700;white-space:nowrap;">Monto recibido (S/):</label>
+            <input type="number" id="cash-received" step="0.10" min="0" placeholder="0.00" oninput="updateChangeCalc()" style="max-width:130px;text-align:right;font-weight:700;">
+          </div>
+          <div class="change-row">
+            <span>Vuelto:</span>
+            <span id="pos-change" class="change-val">S/ 0.00</span>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem; margin-top: 0.85rem;">
+          <button class="btn btn-outline" style="flex:1;" onclick="clearCart()">Limpiar</button>
+          <button class="btn btn-success" style="flex:2;" onclick="emitSale()">Emitir Comprobante</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NUEVO PRODUCTO -->
+  <!-- MÓDULO 2: REGISTRO DE NUEVOS PRODUCTOS. -->
+  <section id="tab-nuevo-prod" class="tab-content">
+    <div class="card" style="max-width: 680px; margin: 0 auto;">
+      <div class="card-header">
+        <div class="window-title">
+          <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-add"/></svg></span>
+          <h2>Nuevo Producto con Código de Barras</h2>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Foto del Producto</label>
+        <input type="file" id="np-photo-file" accept="image/*" onchange="handlePhotoUpload(this, 'np')">
+        <div class="photo-preview-box">
+          <img id="np-photo-preview" src="" alt="Vista previa" style="display:none;">
+          <div id="np-photo-empty" style="font-size:0.82rem;color:var(--text-muted);flex:1;">Sin foto adjunta</div>
+          <button type="button" class="btn btn-outline btn-sm" onclick="clearPhoto('np')">Quitar foto</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Código de Barras / SKU (generado automáticamente)</label>
+        <input type="text" id="np-code" placeholder="Se generará automáticamente al abrir esta ventana" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('np-name').focus();}">
+      </div>
+      <div class="form-group">
+        <label>Nombre del Producto</label>
+        <input type="text" id="np-name" placeholder="Ej: Funda MagSafe iPhone 15">
+      </div>
+      <div class="two-col-grid">
+        <div class="form-group">
+          <label>Categoría</label>
+          <button type="button" class="btn btn-primary btn-sm" onclick="openCategoryManager()">✦ Gestionar categorías</button>
+          <select id="np-cat">
+            <option value="Cargadores">Cargadores</option>
+            <option value="Fundas">Fundas / Cases</option>
+            <option value="Audio">Audio / Audífonos</option>
+            <option value="Micas">Micas / Vidrios</option>
+            <option value="Cables">Cables</option>
+            <option value="Otros">Otros</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Stock Inicial</label>
+          <input type="number" id="np-stock" min="0" placeholder="10">
+        </div>
+      </div>
+      <div class="two-col-grid">
+        <div class="form-group">
+          <label>Precio de Compra (S/)</label>
+          <input type="number" id="np-cost" step="0.10" min="0" placeholder="0.00" oninput="calcMargin()">
+        </div>
+        <div class="form-group">
+          <label>Precio de Venta (S/)</label>
+          <input type="number" id="np-price" step="0.10" min="0" placeholder="0.00" oninput="calcMargin()">
+        </div>
+      </div>
+      <div class="label-action"><button type="button" class="btn btn-outline" onclick="previewNewProductLabel()">▥ Vista previa e imprimir etiqueta</button><small>Código de barras · nombre · precio</small></div>
+      <div id="np-margin" style="font-size:0.84rem;color:var(--text-muted);margin-bottom:0.5rem;">Ganancia estimada: S/ 0.00</div>
+      <div class="modal-actions">
+        <button class="btn btn-outline" onclick="clearNewProductForm()">Limpiar</button>
+        <button class="btn btn-primary" onclick="saveNewProductFromTab()">💾 Guardar Producto</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- INVENTARIO -->
+  <!-- MÓDULO 3: INVENTARIO. Listado y mantenimiento de productos. -->
+  <section id="tab-inventario" class="tab-content">
+    <div class="card">
+      <div class="card-header">
+        <div class="window-title">
+          <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-inv"/></svg></span>
+          <h2>Inventario</h2>
+        </div>
+        <div class="excel-toolbar"><button class="btn btn-outline btn-sm" onclick="toggleInventoryView()" id="inventory-view-toggle">▦ Ver tarjetas</button><button class="btn btn-outline btn-sm" onclick="exportExcel('products')">⬇ Excel productos</button><label class="btn btn-outline btn-sm import-btn">⬆ Importar Excel<input type="file" accept=".xlsx" onchange="importExcel(event,'products')" hidden></label><button class="btn btn-primary" onclick="switchTab('nuevo-prod')">+ Nuevo Producto</button></div>
+      </div>
+      <div class="inventory-filters"><input type="search" id="inventory-search" placeholder="🔎 Buscar producto o código..." oninput="renderInventory()"><select id="inventory-category" onchange="renderInventory()"><option value="Todos">Todas las categorías</option></select></div>
+      <div id="inventory-gallery" class="inventory-gallery" hidden></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Foto</th><th>Código</th><th>Producto</th><th>Categoría</th><th>Compra</th><th>Venta</th><th>Stock</th><th>Acciones</th></tr>
+          </thead>
+          <tbody id="inventory-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLIENTES -->
+  <!-- MÓDULO 4: CLIENTES. Alta, edición y eliminación. -->
+  <section id="tab-clientes" class="tab-content">
+    <div class="card">
+      <div class="card-header">
+        <div class="window-title">
+          <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-clients"/></svg></span>
+          <h2>Clientes</h2>
+        </div>
+        <div class="excel-toolbar"><button class="btn btn-outline btn-sm" onclick="exportExcel('clients')">⬇ Excel clientes</button><label class="btn btn-outline btn-sm import-btn">⬆ Importar Excel<input type="file" accept=".xlsx" onchange="importExcel(event,'clients')" hidden></label><button class="btn btn-primary" onclick="openClientModal()">+ Nuevo Cliente</button></div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Doc</th><th>Número</th><th>Nombre / Razón Social</th><th>Dirección / Tel</th><th>Acción</th></tr>
+          </thead>
+          <tbody id="clients-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPORTES -->
+  <!-- MÓDULO 5: REPORTES Y EXPORTACIÓN DE INFORMACIÓN. -->
+  <section id="tab-reportes" class="tab-content">
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Ingresos Totales</div><div class="kpi-value" id="kpi-total">S/ 0.00</div></div>
+      <div class="kpi-card"><div class="kpi-label">Comprobantes</div><div class="kpi-value" id="kpi-count">0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Boletas / Facturas</div><div class="kpi-value" id="kpi-split">0 / 0</div></div>
+      <div class="kpi-card"><div class="kpi-label">Stock Crítico (&le;2)</div><div class="kpi-value" id="kpi-low" style="color:var(--danger);">0</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <div class="window-title">
+          <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-reports"/></svg></span>
+          <h2>Reportes y Ventas</h2>
+        </div>
+        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <select id="rep-type" style="width:auto;" onchange="renderReports()">
+            <option value="Todos">Todos</option>
+            <option value="BOLETA">Boletas</option>
+            <option value="FACTURA">Facturas</option>
+          </select>
+          <input type="date" id="rep-date" style="width:auto;" onchange="renderReports()">
+          <button class="btn btn-outline" onclick="exportCSV()">⬇ CSV</button>
+          <button type="button" class="btn btn-danger danger-clear" onclick="deleteAllSales()">🗑 Eliminar todas las ventas</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Total</th><th>Acción</th></tr>
+          </thead>
+          <tbody id="reports-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONFIGURACIÓN -->
+  <!-- MÓDULO 6: CONFIGURACIÓN DEL NEGOCIO Y APARIENCIA. -->
+  <section id="tab-config" class="tab-content">
+    <div class="two-col-grid">
+      <div class="card">
+        <div class="window-title" style="margin-bottom:1rem;">
+          <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-config"/></svg></span>
+          <h2>Apariencia y Datos de Mia Store</h2>
+        </div>
+        <div class="form-group">
+          <label>Color principal (aplicación inmediata)</label>
+          <div class="swatch-row" role="group" aria-label="Elegir color principal">
+            <button type="button" class="swatch active" data-theme="pink" style="background:#db2777;" onclick="setTheme('pink')"></button>
+            <button type="button" class="swatch" data-theme="blue" style="background:#2563eb;" onclick="setTheme('blue')"></button>
+            <button type="button" class="swatch" data-theme="emerald" style="background:#059669;" onclick="setTheme('emerald')"></button>
+            <button type="button" class="swatch" data-theme="violet" style="background:#7c3aed;" onclick="setTheme('violet')"></button>
+            <button type="button" class="swatch" data-theme="amber" style="background:#d97706;" onclick="setTheme('amber')"></button>
+          </div>
+        </div>
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label>Modo de pantalla</label>
+            <select id="cfg-dark" onchange="toggleDarkMode(this.value === 'true')">
+              <option value="false">☀️ Claro</option>
+              <option value="true">🌙 Oscuro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Tamaño de texto</label>
+            <select id="cfg-font" onchange="setFontSize(this.value)">
+              <option value="compact">Compacta</option>
+              <option value="normal">Normal</option>
+              <option value="large">Grande</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group"><label>Nombre Comercial</label><input type="text" id="cfg-name"></div>
+        <div class="form-group"><label>RUC</label><input type="text" id="cfg-ruc"></div>
+        <div class="form-group"><label>Dirección</label><input type="text" id="cfg-address"></div>
+        <div class="form-group"><label>Teléfono</label><input type="text" id="cfg-phone"></div>
+      </div>
+
+      <div class="card">
+        <div class="window-title" style="margin-bottom:1rem;">
+          <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-store"/></svg></span>
+          <h2>Boleta Electrónico y Factura Electrónico</h2>
+        </div>
+        <div class="two-col-grid">
+          <div class="form-group"><label>Serie Boleta Electrónico</label><input type="text" id="cfg-boleta-series"></div>
+          <div class="form-group"><label>Serie Factura Electrónico</label><input type="text" id="cfg-factura-series"></div>
+        </div>
+        <div class="form-group logo-upload-card">
+          <label for="cfg-shared-logo">Logo único para boleta y factura</label>
+          <input type="file" id="cfg-shared-logo" accept="image/png,image/jpeg,image/webp" onchange="handleLogoUpload(this)">
+          <img id="cfg-shared-logo-preview" class="config-logo-preview" alt="Vista previa del logo">
+          <button type="button" class="btn btn-outline btn-sm" onclick="removeReceiptLogo()">Quitar logo</button>
+        </div>
+        <p class="field-help">Formatos: PNG, JPG o WEBP. Recomendado: imagen cuadrada o apaisada y menor de 800 KB.</p>
+        <div class="two-col-grid">
+          <div class="form-group">
+            <label>Tamaño de impresión</label>
+            <select id="cfg-paper-size">
+              <option value="58mm">Ticket 58mm</option>
+              <option value="80mm">Ticket 80mm</option>
+              <option value="a4">Hoja A4</option>
+            </select>
+          </div>
+          <div class="form-group"><label>IGV (%)</label><input type="number" id="cfg-igv" min="0" max="50" step="0.5"></div>
+        </div>
+        <div class="form-group"><label>Mensaje al pie del comprobante</label><textarea id="cfg-footer" rows="3"></textarea></div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" onclick="saveConfig()">💾 Guardar Configuración</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="system-footer no-print">Mia Store · Versión 2.3.0 <span id="footer-session" aria-live="polite">Sin sesión</span><span id="system-clock"></span></footer>
+
+<!-- MENÚ INFERIOR PARA DISPOSITIVOS MÓVILES -->
+<nav class="mobile-nav no-print">
+  <button class="active" data-tab="pos" onclick="switchTab('pos')"><svg width="18" height="18"><use href="#ico-pos"/></svg><span>Venta</span></button>
+  <button data-tab="nuevo-prod" onclick="switchTab('nuevo-prod')"><svg width="18" height="18"><use href="#ico-add"/></svg><span>Nuevo</span></button>
+  <button data-tab="inventario" onclick="switchTab('inventario')"><svg width="18" height="18"><use href="#ico-inv"/></svg><span>Stock</span></button>
+  <button data-tab="reportes" onclick="switchTab('reportes')"><svg width="18" height="18"><use href="#ico-reports"/></svg><span>Ventas</span></button>
+  <button data-tab="config" onclick="switchTab('config')"><svg width="18" height="18"><use href="#ico-config"/></svg><span>Ajustes</span></button>
+</nav>
+
+<!-- MODAL EDITAR PRODUCTO -->
+<div id="category-modal" class="modal-overlay no-print"><div class="modal category-modal">
+<div class="category-head"><div><span class="category-eyebrow">ORGANIZACIÓN DEL CATÁLOGO</span><h2>✦ Mis categorías</h2><p>Crea, edita o elimina categorías.</p></div><button type="button" class="btn btn-outline btn-sm" onclick="closeModal('category-modal')">Cerrar</button></div>
+<form onsubmit="saveCategory(event)"><label for="category-name">Nombre de categoría</label><div class="category-add-row"><input id="category-name" maxlength="60" required placeholder="Ej.: Repuestos, Parlantes..."><button class="btn btn-primary" type="submit">+ Guardar</button></div></form>
+<div id="category-list" class="category-list"></div><p class="field-help">Al eliminar una categoría con productos, estos pasarán a «Otros».</p>
+</div></div>
+<div id="category-action-modal" class="modal-overlay no-print"><div class="modal category-action-box">
+<div class="action-symbol" id="category-action-icon">✎</div><h2 id="category-action-title">Editar categoría</h2><p id="category-action-message"></p>
+<div id="category-edit-fields" class="form-group"><label for="category-edit-name">Nuevo nombre</label><input id="category-edit-name" maxlength="60"></div>
+<div class="modal-actions"><button class="btn btn-outline" onclick="closeModal('category-action-modal')">Cancelar</button><button class="btn btn-primary" id="category-action-confirm" type="button">Guardar</button></div>
+</div></div>
+<div id="product-modal" class="modal-overlay no-print">
+  <div class="modal">
+    <div class="window-title" style="margin-bottom:1rem;">
+      <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-inv"/></svg></span>
+      <h2>Editar Producto</h2>
+    </div>
+    <input type="hidden" id="prod-id">
+    <div class="form-group">
+      <label>Foto del Producto</label>
+      <input type="file" id="edit-photo-file" accept="image/*" onchange="handlePhotoUpload(this, 'edit')">
+      <div class="photo-preview-box">
+        <img id="edit-photo-preview" src="" alt="Vista previa" style="display:none;">
+        <div id="edit-photo-empty" style="font-size:0.82rem;color:var(--text-muted);flex:1;">Sin foto adjunta</div>
+        <button type="button" class="btn btn-outline btn-sm" onclick="clearPhoto('edit')">Quitar foto</button>
+      </div>
+    </div>
+    <div class="form-group"><label>Código / Barra</label><input type="text" id="prod-code"></div>
+    <div class="form-group"><label>Nombre</label><input type="text" id="prod-name"></div>
+    <div class="form-group">
+      <label>Categoría</label>
+      <select id="prod-cat">
+        <option value="Cargadores">Cargadores</option>
+        <option value="Fundas">Fundas / Cases</option>
+        <option value="Audio">Audio / Audífonos</option>
+        <option value="Micas">Micas / Vidrios</option>
+        <option value="Cables">Cables</option>
+        <option value="Otros">Otros</option>
+      </select>
+    </div>
+    <div class="two-col-grid">
+      <div class="form-group"><label>Precio Compra (S/)</label><input type="number" id="prod-cost" step="0.10" min="0"></div>
+      <div class="form-group"><label>Precio Venta (S/)</label><input type="number" id="prod-price" step="0.10" min="0"></div>
+    </div>
+    <div class="form-group"><label>Stock</label><input type="number" id="prod-stock" min="0"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="previewEditedProductLabel()">▥ Imprimir etiqueta</button>
+      <button class="btn btn-outline" onclick="closeModal('product-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveProductModal()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CLIENTE -->
+<div id="client-modal" class="modal-overlay no-print">
+  <div class="modal">
+    <div class="window-title" style="margin-bottom:1rem;">
+      <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-clients"/></svg></span>
+      <h2>Nuevo Cliente</h2>
+    </div>
+    <div class="form-group">
+      <label>Tipo de Documento</label>
+      <select id="cli-doc-type">
+        <option value="DNI">DNI (Boleta Electrónico)</option>
+        <option value="RUC">RUC (Factura Electrónico)</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Número de Documento</label><input type="text" id="cli-doc-num"></div>
+    <div class="form-group"><label>Nombre / Razón Social</label><input type="text" id="cli-name"></div>
+    <div class="form-group"><label>Dirección</label><input type="text" id="cli-address" placeholder="Opcional"></div>
+    <div class="form-group"><label>Teléfono</label><input type="text" id="cli-phone" placeholder="Opcional"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal('client-modal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveClient()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL COMPROBANTE -->
+<div id="label-modal" class="modal-overlay">
+  <div class="modal label-modal-box"><h2 class="no-print">Etiqueta para producto</h2>
+    <div class="no-print label-settings"><label for="label-copies">Cantidad de etiquetas</label><input type="number" id="label-copies" min="1" max="100" value="1" oninput="renderProductLabels()"></div>
+    <div id="label-print-area"></div>
+    <div class="modal-actions no-print"><button class="btn btn-outline" onclick="closeModal('label-modal')">Cerrar</button><button class="btn btn-primary" onclick="window.print()">🖨 Imprimir etiquetas</button></div>
+  </div>
+</div>
+<div id="receipt-modal" class="modal-overlay">
+  <div class="modal" id="receipt-modal-box" style="max-width:760px;">
+    <div id="receipt-area"></div>
+    <div class="modal-actions no-print" style="justify-content:center;">
+      <button class="btn btn-outline" onclick="closeModal('receipt-modal')">Cerrar</button>
+      <button class="btn btn-primary" onclick="window.print()">🖨 Imprimir</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<div id="auth-overlay" class="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+  <div class="auth-card"><div class="auth-brand"><span class="auth-logo">M</span><div><h2 id="auth-title">MÍA STORE</h2><small>Servicio Técnico y Venta de Accesorios</small></div></div>
+  <p id="auth-message" class="auth-message" aria-live="polite">Accede con tu cuenta para continuar.</p>
+  <form id="auth-login-form" class="auth-form"><label>Usuario<input name="username" required autocomplete="username"></label><label>Contraseña<input name="password" type="password" required autocomplete="current-password"></label><button class="btn btn-primary" type="submit">🔐 Iniciar sesión</button><button type="button" class="auth-link" id="auth-forgot">¿Olvidaste tu contraseña?</button></form>
+  <form id="auth-setup-form" class="auth-form" hidden><p>Primera instalación: crea tu cuenta de administrador.</p><label>Usuario administrador<input name="username" required minlength="3" maxlength="50"></label><label>Contraseña (mínimo 8 caracteres)<input name="password" type="password" minlength="8" required></label><label>Pregunta de recuperación<select name="question"><option value="mascota">¿Cómo se llamaba tu primera mascota?</option><option value="ciudad">¿En qué ciudad naciste?</option><option value="escuela">¿Cómo se llamaba tu primera escuela?</option><option value="frase">¿Cuál es tu palabra secreta?</option></select></label><label>Respuesta secreta<input name="answer" type="password" minlength="3" required></label><button class="btn btn-primary" type="submit">Crear administrador</button></form>
+  <form id="auth-recovery-form" class="auth-form" hidden><label>Usuario<input name="username" required></label><button type="button" class="btn btn-outline" id="auth-find-question">Mostrar pregunta</button><p id="auth-question-text" class="auth-question"></p><label>Respuesta secreta<input name="answer" type="password" required></label><label>Nueva contraseña<input name="password" type="password" minlength="8" required></label><button class="btn btn-primary" type="submit">Restablecer contraseña</button><button type="button" class="auth-link" id="auth-back">Volver al inicio de sesión</button></form>
+  <small class="auth-disclaimer">Acceso local de este navegador. No es seguridad multiusuario de servidor.</small>
+  </div></div>
+<script src="jszip.min.js"></script>
+<script src="app.js"></script>
+<script src="extras.js"></script>
+<script src="login.js"></script>
+
+</body>
+</html>

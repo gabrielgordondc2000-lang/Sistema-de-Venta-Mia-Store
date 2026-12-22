@@ -1,0 +1,25 @@
+MIA STORE 2.3 - LOGIN Y RECUPERACION
+
+1. Descomprime todos los archivos en la misma carpeta.
+2. Abre index.html. En el primer inicio, crea el usuario administrador.
+3. Elige una pregunta de recuperacion y una respuesta que recuerdes.
+4. En Usuarios, el administrador puede crear cuentas adicionales.
+5. Al cerrar sesion, la pantalla de login vuelve a mostrarse.
+6. Si olvidas la contrasena, pulsa "Olvidaste tu contrasena?".
+7. El pie de pagina muestra el nombre y perfil de la sesion actual.
+
+IMPORTANTE
+- Las cuentas de la version anterior con PIN se deben crear de nuevo.
+- Los productos, clientes, ventas y demas datos siguen en el navegador.
+- Haz una copia de seguridad antes de actualizar.
+- Las contrasenas y respuestas se guardan como hash PBKDF2 con sal,
+  pero toda la aplicacion sigue siendo local. No es seguridad real
+  para equipos compartidos ni acceso multiusuario remoto.
+- Las preguntas de recuperacion pueden ser adivinadas. Usa respuestas
+  privadas y no compartas archivos de respaldo JSON.
+- Si borras los datos del navegador, tambien se borran las cuentas.
+- Si tu navegador no admite Web Crypto en archivos locales, necesitas
+  servir la aplicacion desde un origen seguro (por ejemplo localhost).
+
+Visual in this file was generated with Microsoft Copilot.
+La imagen de fondo fue generada con Microsoft Copilot.
