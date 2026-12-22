@@ -540,6 +540,111 @@ document.title = `${config.name} - Venta e Inventario`;
     else showToast('Código no encontrado o sin stock.', true);
   }
 
+  let barcodeStream = null;
+  let barcodeFrame = null;
+  let barcodeDetector = null;
+
+  function toggleMobileMenu(force) {
+    const panel = document.getElementById('mobile-menu-panel');
+    if (!panel) return;
+    const open = typeof force === 'boolean' ? force : panel.hidden;
+    panel.hidden = !open;
+  }
+
+  function applyScannedBarcode(value) {
+    const code = String(value || '').trim();
+    if (!code) return;
+    const exact = products.find(p => String(p.code).toLowerCase() === code.toLowerCase());
+    if (exact && exact.stock > 0) {
+      addToCart(exact.id);
+      const search = document.getElementById('pos-search');
+      if (search) { search.value = code; renderPOS(); search.value = ''; }
+      closeBarcodeScanner();
+      showToast(`Código ${code} agregado.`);
+    } else {
+      showToast('Código no encontrado o sin stock.', true);
+    }
+  }
+
+  async function openBarcodeScanner() {
+    const modal = document.getElementById('barcode-modal');
+    const video = document.getElementById('barcode-video');
+    const status = document.getElementById('barcode-status');
+    if (!modal || !video) return;
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    if (!window.isSecureContext) {
+      if (status) status.textContent = 'La cámara requiere HTTPS o localhost.';
+      return;
+    }
+    if ('BarcodeDetector' in window) {
+      barcodeDetector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'qr_code', 'upc_a', 'upc_e'] });
+    } else {
+      document.getElementById('barcode-image-input')?.click();
+      if (status) status.textContent = 'Este navegador no ofrece lectura continua; toma una foto del código.';
+      return;
+    }
+    try {
+      barcodeStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
+      video.srcObject = barcodeStream;
+      await video.play();
+      if (status) status.textContent = 'Centra el código dentro de la cámara.';
+      scanBarcodeFrame(video);
+    } catch (error) {
+      if (status) status.textContent = error.name === 'NotAllowedError'
+        ? 'Permiso de cámara denegado.'
+        : 'No se pudo iniciar la cámara.';
+    }
+  }
+
+  async function scanBarcodeFrame(video) {
+    if (!barcodeDetector || !barcodeStream) return;
+    try {
+      const codes = await barcodeDetector.detect(video);
+      if (codes.length) {
+        applyScannedBarcode(codes[0].rawValue);
+        return;
+      }
+    } catch (_) {}
+    barcodeFrame = requestAnimationFrame(() => scanBarcodeFrame(video));
+  }
+
+  function closeBarcodeScanner() {
+    if (barcodeFrame) cancelAnimationFrame(barcodeFrame);
+    barcodeFrame = null;
+    if (barcodeStream) barcodeStream.getTracks().forEach(track => track.stop());
+    barcodeStream = null;
+    const video = document.getElementById('barcode-video');
+    if (video) video.srcObject = null;
+    const modal = document.getElementById('barcode-modal');
+    if (modal) { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); }
+  }
+
+  window.toggleMobileMenu = toggleMobileMenu;
+  window.openBarcodeScanner = openBarcodeScanner;
+  window.closeBarcodeScanner = closeBarcodeScanner;
+
+  document.getElementById('barcode-image-input')?.addEventListener('change', async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!('BarcodeDetector' in window)) {
+      showToast('Este navegador no puede leer imágenes con su API de códigos. Usa Chrome Android actualizado.', true);
+      return;
+    }
+    try {
+      const bitmap = await createImageBitmap(file);
+      const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'code_128', 'code_39', 'qr_code', 'upc_a', 'upc_e'] });
+      const codes = await detector.detect(bitmap);
+      if (codes.length) applyScannedBarcode(codes[0].rawValue);
+      else showToast('No se encontró un código legible.', true);
+    } catch (_) {
+      showToast('No se pudo leer la imagen.', true);
+    }
+  });
+
   function updateDynamicClientPanel() {
     const isFactura = document.getElementById('doc-type').value === 'FACTURA';
     document.getElementById('lbl-doc-num').textContent = isFactura ? 'RUC (Factura)' : 'DNI (Boleta)';

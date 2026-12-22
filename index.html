@@ -189,6 +189,7 @@
 
         <div class="search-bar">
           <input type="text" id="pos-search" placeholder="🔎 Escanea código de barras o busca..." oninput="renderPOS()" onkeydown="handleBarcodeEnter(event)">
+          <button type="button" class="btn btn-outline" onclick="openBarcodeScanner()" aria-label="Leer código de barras con la cámara">📷 Cámara</button>
           <select id="pos-cat-filter" style="max-width: 185px;" onchange="renderPOS()">
             <option value="Todos">Todas las categorías</option>
             <option value="Cargadores">Cargadores</option>
@@ -577,8 +578,40 @@
   <button data-tab="nuevo-prod" onclick="switchTab('nuevo-prod')"><svg width="18" height="18"><use href="#ico-add"/></svg><span>Nuevo</span></button>
   <button data-tab="inventario" onclick="switchTab('inventario')"><svg width="18" height="18"><use href="#ico-inv"/></svg><span>Stock</span></button>
   <button data-tab="reportes" onclick="switchTab('reportes')"><svg width="18" height="18"><use href="#ico-reports"/></svg><span>Ventas</span></button>
-  <button data-tab="config" onclick="switchTab('config')"><svg width="18" height="18"><use href="#ico-config"/></svg><span>Ajustes</span></button>
+  <button type="button" id="mobile-more-button" onclick="toggleMobileMenu()"><span aria-hidden="true">•••</span><span>Más</span></button>
 </nav>
+
+<div id="mobile-menu-panel" class="mobile-menu-panel no-print" hidden>
+  <div class="mobile-menu-head"><strong>Todos los módulos</strong><button type="button" class="btn btn-outline btn-sm" onclick="toggleMobileMenu(false)">Cerrar</button></div>
+  <div class="mobile-menu-grid">
+    <button data-tab="dashboard" onclick="switchTab('dashboard');toggleMobileMenu(false)">◈ Inicio</button>
+    <button data-tab="caja" onclick="switchTab('caja');toggleMobileMenu(false)">💰 Caja</button>
+    <button data-tab="pos" onclick="switchTab('pos');toggleMobileMenu(false)">🛒 Venta</button>
+    <button data-tab="nuevo-prod" onclick="switchTab('nuevo-prod');toggleMobileMenu(false)">＋ Nuevo producto</button>
+    <button data-tab="inventario" onclick="switchTab('inventario');toggleMobileMenu(false)">▣ Inventario</button>
+    <button data-tab="servicio" onclick="switchTab('servicio');toggleMobileMenu(false)">🔧 Servicio técnico</button>
+    <button data-tab="compras" onclick="switchTab('compras');toggleMobileMenu(false)">📦 Compras</button>
+    <button data-tab="clientes" onclick="switchTab('clientes');toggleMobileMenu(false)">👥 Clientes</button>
+    <button data-tab="analitica" onclick="switchTab('analitica');toggleMobileMenu(false)">📈 Análisis</button>
+    <button data-tab="reportes" onclick="switchTab('reportes');toggleMobileMenu(false)">📋 Reportes</button>
+    <button data-tab="seguridad" onclick="switchTab('seguridad');toggleMobileMenu(false)">🔐 Usuarios</button>
+    <button data-tab="respaldo" onclick="switchTab('respaldo');toggleMobileMenu(false)">💾 Respaldos</button>
+    <button data-tab="config" onclick="switchTab('config');toggleMobileMenu(false)">⚙️ Configuración</button>
+  </div>
+</div>
+
+<div id="barcode-modal" class="modal-overlay no-print" aria-hidden="true">
+  <div class="modal barcode-modal">
+    <div class="modal-actions">
+      <h2>Escanear código de barras</h2>
+      <button type="button" class="btn btn-outline" onclick="closeBarcodeScanner()">Cerrar</button>
+    </div>
+    <video id="barcode-video" autoplay muted playsinline></video>
+    <canvas id="barcode-canvas" hidden></canvas>
+    <input id="barcode-image-input" type="file" accept="image/*" capture="environment" hidden>
+    <p id="barcode-status" class="field-help">Solicitando acceso a la cámara…</p>
+  </div>
+</div>
 
 <!-- MODAL EDITAR PRODUCTO -->
 <div id="category-modal" class="modal-overlay no-print"><div class="modal category-modal">
@@ -724,8 +757,8 @@
       <div class="auth-brand"><span class="auth-logo">M</span><div><h2 id="auth-title">Bienvenido</h2><small>MÍA STORE · Servicio Técnico y Venta de Accesorios</small></div></div>
       <p id="auth-message" class="auth-message" role="status" aria-live="polite">Accede con tu cuenta para continuar.</p>
       <form id="auth-login-form" class="auth-form">
-        <label>Usuario
-          <div class="auth-input-wrap"><span aria-hidden="true">👤</span><input name="username" required autocomplete="username" placeholder="Nombre de usuario"></div>
+        <label>Correo electrónico
+          <div class="auth-input-wrap"><span aria-hidden="true">✉</span><input name="email" type="email" required autocomplete="email" placeholder="correo@ejemplo.com"></div>
         </label>
         <label>Contraseña
           <div class="auth-input-wrap"><span aria-hidden="true">🔒</span><input id="auth-login-password" name="password" type="password" required autocomplete="current-password" placeholder="Tu contraseña"><button type="button" class="auth-password-toggle" data-password-target="auth-login-password" aria-label="Mostrar contraseña">Mostrar</button></div>
@@ -738,6 +771,7 @@
         <div class="auth-step"><span>1</span><strong>Crear administrador</strong></div>
         <p>Primera instalación: crea tu cuenta administradora.</p>
         <label>Usuario administrador<div class="auth-input-wrap"><span aria-hidden="true">👤</span><input name="username" required minlength="3" maxlength="50" placeholder="Usuario administrador"></div></label>
+        <label>Correo electrónico<div class="auth-input-wrap"><span aria-hidden="true">✉</span><input name="email" type="email" required autocomplete="email" placeholder="correo@ejemplo.com"></div></label>
         <label>Contraseña (mínimo 8 caracteres)<div class="auth-input-wrap"><span aria-hidden="true">🔒</span><input name="password" type="password" minlength="8" required placeholder="Contraseña segura"></div></label>
         <label>Pregunta de recuperación<select name="question"><option value="mascota">¿Cómo se llamaba tu primera mascota?</option><option value="ciudad">¿En qué ciudad naciste?</option><option value="escuela">¿Cómo se llamaba tu primera escuela?</option><option value="frase">¿Cuál es tu palabra secreta?</option></select></label>
         <label>Respuesta secreta<input name="answer" type="password" minlength="3" required placeholder="Respuesta de recuperación"></label>
@@ -766,6 +800,9 @@
 <script src="app.js"></script>
 <script src="extras.js"></script>
 <script src="login.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+<script src="supabase-auth.js"></script>
 <script>
 (function(){
   function positionMiaSidebar(){
