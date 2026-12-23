@@ -737,106 +737,283 @@
   </div>
 </div>
 
-<div id="auth-overlay" class="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+<!-- AUTENTICACIÓN CON SUPABASE -->
+<div id="auth-overlay"
+     class="auth-overlay"
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="auth-title">
+
   <div class="auth-shell">
+
     <section class="auth-showcase" aria-hidden="true">
-      <div class="auth-showcase-brand"><span class="auth-showcase-logo">M</span><strong>MÍA STORE</strong></div>
-      <div class="auth-showcase-content">
-        <span class="auth-kicker">VENTAS · INVENTARIO · CLIENTES</span>
-        <h2>Todo tu negocio, organizado en un solo lugar.</h2>
-        <p>Controla ventas, caja, productos y comprobantes desde una interfaz rápida y clara.</p>
-        <div class="auth-showcase-points"><span>✓ Punto de venta</span><span>✓ Inventario</span><span>✓ Reportes</span></div>
+      <div class="auth-showcase-brand">
+        <span class="auth-showcase-logo">M</span>
+        <strong>MÍA STORE</strong>
       </div>
+
+      <div class="auth-showcase-content">
+        <span class="auth-kicker">
+          VENTAS · INVENTARIO · CLIENTES
+        </span>
+
+        <h2>Todo tu negocio, organizado en un solo lugar.</h2>
+
+        <p>
+          Controla ventas, caja, productos y comprobantes
+          desde una interfaz rápida y clara.
+        </p>
+
+        <div class="auth-showcase-points">
+          <span>✓ Punto de venta</span>
+          <span>✓ Inventario</span>
+          <span>✓ Reportes</span>
+        </div>
+      </div>
+
       <div class="auth-monthly-animation" aria-hidden="true">
         <span class="auth-monthly-animation__orb auth-monthly-animation__orb--one"></span>
         <span class="auth-monthly-animation__orb auth-monthly-animation__orb--two"></span>
         <span class="auth-monthly-animation__orb auth-monthly-animation__orb--three"></span>
       </div>
     </section>
+
     <section class="auth-card">
-      <div class="auth-brand"><span class="auth-logo">M</span><div><h2 id="auth-title">Bienvenido</h2><small>MÍA STORE · Servicio Técnico y Venta de Accesorios</small></div></div>
-      <p id="auth-message" class="auth-message" role="status" aria-live="polite">Accede con tu cuenta para continuar.</p>
+
+      <div class="auth-brand">
+        <span class="auth-logo">M</span>
+        <div>
+          <h2 id="auth-title">Bienvenido</h2>
+          <small>
+            MÍA STORE · Servicio Técnico y Venta de Accesorios
+          </small>
+        </div>
+      </div>
+
+      <p id="auth-message"
+         class="auth-message"
+         role="status"
+         aria-live="polite">
+        Accede con tu cuenta de Supabase para continuar.
+      </p>
+
+      <!-- INICIO DE SESIÓN -->
       <form id="auth-login-form" class="auth-form">
-        <label>Usuario
-          <div class="auth-input-wrap"><span aria-hidden="true">👤</span><input type="email" name="email" id="auth-login-email" required autocomplete="username" placeholder="Correo electrónico"></div>
+
+        <label>
+          Correo electrónico
+          <div class="auth-input-wrap">
+            <span aria-hidden="true">👤</span>
+            <input
+              type="email"
+              name="email"
+              id="auth-login-email"
+              required
+              autocomplete="email"
+              placeholder="Correo electrónico">
+          </div>
         </label>
-        <label>Contraseña
-          <div class="auth-input-wrap"><span aria-hidden="true">🔒</span><input id="auth-login-password" name="password" type="password" required autocomplete="current-password" placeholder="Tu contraseña"><button type="button" class="auth-password-toggle" data-password-target="auth-login-password" aria-label="Mostrar contraseña">Mostrar</button></div>
+
+        <label>
+          Contraseña
+          <div class="auth-input-wrap">
+            <span aria-hidden="true">🔒</span>
+            <input
+              id="auth-login-password"
+              name="password"
+              type="password"
+              required
+              autocomplete="current-password"
+              placeholder="Tu contraseña">
+
+            <button
+              type="button"
+              class="auth-password-toggle"
+              data-password-target="auth-login-password"
+              aria-label="Mostrar contraseña">
+              Mostrar
+            </button>
+          </div>
         </label>
-        <label class="auth-session-option"><input type="checkbox" id="auth-remember"> Mantener sesión en este dispositivo</label>
-        <button class="btn btn-primary auth-submit" type="submit"><span>Iniciar sesión</span></button>
-        <button type="button" class="auth-link" id="auth-forgot">¿Olvidaste tu contraseña?</button>
+
+        <button
+          class="btn btn-primary auth-submit"
+          type="submit">
+          <span>Iniciar sesión</span>
+        </button>
+
+        <button
+          type="button"
+          class="auth-link"
+          id="auth-forgot">
+          ¿Olvidaste tu contraseña?
+        </button>
+
       </form>
+
+      <!-- CREACIÓN LOCAL DESACTIVADA -->
       <form id="auth-setup-form" class="auth-form" hidden>
-        <div class="auth-step"><span>1</span><strong>Crear administrador</strong></div>
-        <p>Primera instalación: crea tu cuenta administradora.</p>
-        <label>Usuario administrador<div class="auth-input-wrap"><span aria-hidden="true">👤</span><input name="username" required minlength="3" maxlength="50" placeholder="Usuario administrador"></div></label>
-        <label>Correo electrónico<div class="auth-input-wrap"><span aria-hidden="true">✉</span><input name="email" type="email" required autocomplete="email" placeholder="correo@ejemplo.com"></div></label>
-        <label>Contraseña (mínimo 8 caracteres)<div class="auth-input-wrap"><span aria-hidden="true">🔒</span><input name="password" type="password" minlength="8" required placeholder="Contraseña segura"></div></label>
-        <label>Pregunta de recuperación<select name="question"><option value="mascota">¿Cómo se llamaba tu primera mascota?</option><option value="ciudad">¿En qué ciudad naciste?</option><option value="escuela">¿Cómo se llamaba tu primera escuela?</option><option value="frase">¿Cuál es tu palabra secreta?</option></select></label>
-        <label>Respuesta secreta<input name="answer" type="password" minlength="3" required placeholder="Respuesta de recuperación"></label>
-        <button class="btn btn-primary auth-submit" type="submit"><span>Crear administrador</span></button>
+        <p>
+          Los usuarios se administran mediante Supabase.
+        </p>
       </form>
+
+      <!-- RECUPERACIÓN DE CONTRASEÑA -->
       <form id="auth-recovery-form" class="auth-form" hidden>
-          <h3>Recuperar contraseña</h3>
-          <label>Correo electrónico<input name="email" type="email" autocomplete="email" required placeholder="correo@ejemplo.com"></label>
-          <button class="btn btn-primary auth-submit" type="submit">Enviar enlace de recuperación</button>
-          <button type="button" class="auth-link" id="auth-back">Volver al inicio de sesión</button>
-      </form>     <small class="auth-disclaimer">Acceso con Supabase Auth. Los permisos se consultan desde profiles.</small>
+
+        <h3>Recuperar contraseña</h3>
+
+        <label>
+          Correo electrónico
+          <input
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder="correo@ejemplo.com">
+        </label>
+
+        <button
+          class="btn btn-primary auth-submit"
+          type="submit">
+          Enviar enlace de recuperación
+        </button>
+
+        <button
+          type="button"
+          class="auth-link"
+          id="auth-back">
+          Volver al inicio de sesión
+        </button>
+
+      </form>
+
+      <small class="auth-disclaimer">
+        Acceso con Supabase Auth.
+        Los permisos se consultan desde public.profiles.
+      </small>
+
     </section>
   </div>
 </div>
+<!-- LIBRERÍAS -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
+
+<!-- SISTEMA MÍA STORE -->
 <script src="jszip.min.js"></script>
 <script src="safe-storage.js"></script>
 <script src="api-client.js"></script>
 <script src="app.js"></script>
 <script src="extras.js"></script>
-<script src="login.js"></script>
+
+<!-- SUPABASE -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-auth.js"></script>
+
+<!-- NAVEGACIÓN LATERAL -->
 <script>
-(function(){
-  function positionMiaSidebar(){
-    if(window.innerWidth<=768) return;
-    var header=document.querySelector('header.no-print');
-    var menu=document.querySelector('nav.desktop-nav');
-    var footer=document.querySelector('footer.system-footer');
-    if(!header||!menu||!footer) return;
-    var headerBottom=header.getBoundingClientRect().bottom;
-    var footerTop=footer.getBoundingClientRect().top;
-    var bottomGap=Math.max(0, window.innerHeight-footerTop);
-    menu.style.setProperty('--mia-menu-top', Math.max(0,headerBottom)+'px');
-    menu.style.setProperty('--mia-menu-bottom', bottomGap+'px');
+(function () {
+
+  function positionMiaSidebar() {
+    if (window.innerWidth <= 768) return;
+
+    var header = document.querySelector('header.no-print');
+    var menu = document.querySelector('nav.desktop-nav');
+    var footer = document.querySelector('footer.system-footer');
+
+    if (!header || !menu || !footer) return;
+
+    var headerBottom = header.getBoundingClientRect().bottom;
+    var footerTop = footer.getBoundingClientRect().top;
+
+    var bottomGap = Math.max(
+      0,
+      window.innerHeight - footerTop
+    );
+
+    menu.style.setProperty(
+      '--mia-menu-top',
+      Math.max(0, headerBottom) + 'px'
+    );
+
+    menu.style.setProperty(
+      '--mia-menu-bottom',
+      bottomGap + 'px'
+    );
   }
-  window.addEventListener('load',positionMiaSidebar);
-  window.addEventListener('resize',positionMiaSidebar);
-  window.addEventListener('scroll',positionMiaSidebar,{passive:true});
-  // Cierra el panel inmediatamente al elegir una sección; vuelve a abrirse al entrar en la pestaña.
-  function bindMiaSidebar(){
-    var menu=document.querySelector('nav.desktop-nav');
-    if(!menu || menu.dataset.quickCloseBound==='1') return;
-    menu.dataset.quickCloseBound='1';
-    menu.addEventListener('click',function(ev){
-      if(ev.target.closest('button[data-tab]')){
+
+  window.addEventListener('load', positionMiaSidebar);
+  window.addEventListener('resize', positionMiaSidebar);
+  window.addEventListener('scroll', positionMiaSidebar, {
+    passive: true
+  });
+
+  function bindMiaSidebar() {
+    var menu = document.querySelector('nav.desktop-nav');
+
+    if (!menu || menu.dataset.quickCloseBound === '1') {
+      return;
+    }
+
+    menu.dataset.quickCloseBound = '1';
+
+    menu.addEventListener('click', function (ev) {
+      if (ev.target.closest('button[data-tab]')) {
         menu.classList.add('mia-menu-close');
-        setTimeout(positionMiaSidebar,30);
+        setTimeout(positionMiaSidebar, 30);
       }
     });
-    menu.addEventListener('mouseenter',function(){menu.classList.remove('mia-menu-close');});
-    menu.addEventListener('focusin',function(){menu.classList.remove('mia-menu-close');});
+
+    menu.addEventListener('mouseenter', function () {
+      menu.classList.remove('mia-menu-close');
+    });
+
+    menu.addEventListener('focusin', function () {
+      menu.classList.remove('mia-menu-close');
+    });
   }
-  window.addEventListener('load',bindMiaSidebar);
+
+  window.addEventListener('load', bindMiaSidebar);
   bindMiaSidebar();
-  function updateCurrentViewTitle(tabId){var title=document.getElementById("current-view-title");if(title){title.textContent="";title.remove();}}
-  window.addEventListener('DOMContentLoaded',function(){
-    var active=document.querySelector('nav.desktop-nav button.active[data-tab],nav.mobile-nav button.active[data-tab]');
-    if(active) updateCurrentViewTitle(active.dataset.tab);
+
+  function updateCurrentViewTitle(tabId) {
+    var title = document.getElementById(
+      'current-view-title'
+    );
+
+    if (title) {
+      title.textContent = '';
+      title.remove();
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    var active = document.querySelector(
+      'nav.desktop-nav button.active[data-tab],' +
+      'nav.mobile-nav button.active[data-tab]'
+    );
+
+    if (active) {
+      updateCurrentViewTitle(active.dataset.tab);
+    }
   });
-  setTimeout(function(){positionMiaSidebar();bindMiaSidebar();var active=document.querySelector('nav.desktop-nav button.active[data-tab]');if(active)updateCurrentViewTitle(active.dataset.tab);},250);
+
+  setTimeout(function () {
+    positionMiaSidebar();
+    bindMiaSidebar();
+
+    var active = document.querySelector(
+      'nav.desktop-nav button.active[data-tab]'
+    );
+
+    if (active) {
+      updateCurrentViewTitle(active.dataset.tab);
+    }
+  }, 250);
+
 })();
 </script>
 

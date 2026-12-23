@@ -397,67 +397,100 @@
     return sessionPromise;
   }
 
-  // ==========================================================
-  // 10. INICIO DE SESIÓN
-  // ==========================================================
+ // ==========================================================
+// 10. INICIO DE SESIÓN CON SUPABASE AUTH
+// ==========================================================
 
-  loginForm?.addEventListener(
-    'submit',
-    async function (event) {
-      event.preventDefault();
+loginForm?.addEventListener('submit', async function(event) {
+  event.preventDefault();
 
-      const button = loginForm.querySelector(
-        'button[type="submit"]'
-      );
-
-      if (button) {
-        button.disabled = true;
-      }
-
-      try {
-        const values = Object.fromEntries(
-          new FormData(loginForm)
-        );
-
-        const email = String(
-          values.email || ''
-        ).trim();
-
-        const password = String(
-          values.password || ''
-        );
-
-        if (!email || !password) {
-          throw new Error(
-            'Ingresa tu correo y contraseña.'
-          );
-        }
-
-        const { error } =
-          await client.auth.signInWithPassword({
-            email,
-            password
-          });
-
-        if (error) {
-          throw error;
-        }
-
-        await refreshSession();
-
-      } catch (error) {
-        lock(
-          error.message ||
-          'No se pudo iniciar sesión.'
-        );
-      } finally {
-        if (button) {
-          button.disabled = false;
-        }
-      }
-    }
+  const button = loginForm.querySelector(
+    'button[type="submit"]'
   );
 
+  if (button) button.disabled = true;
+
+  try {
+    const formData = new FormData(loginForm);
+
+    const email = String(
+      formData.get('email') || ''
+    ).trim();
+
+    const password = String(
+      formData.get('password') || ''
+    );
+
+    if (!email || !password) {
+      message(
+        'Debes ingresar tu correo y contraseña.',
+        true
+      );
+      return;
+    }
+
+    console.log('[MIA STORE] Intentando iniciar sesión');
+
+    const { data, error } =
+      await client.auth.signInWithPassword({
+        email: email,
+        password: password
+      });
+
+    if (error) {
+      console.error(
+        '[MIA STORE] Error de autenticación:',
+        error.message
+      );
+
+      if (error.message === 'Invalid login credentials') {
+        message(
+          'Correo o contraseña incorrectos. ' +
+          'Verifica tus credenciales en Supabase Authentication.',
+          true
+        );
+      } else if (error.message === 'Email not confirmed') {
+        message(
+          'Debes confirmar tu correo electrónico.',
+          true
+        );
+      } else {
+        message(error.message, true);
+      }
+
+      return;
+    }
+
+    if (!data?.user) {
+      message(
+        'No se pudo obtener el usuario autenticado.',
+        true
+      );
+      return;
+    }
+
+    console.log(
+      '[MIA STORE] Autenticación correcta:',
+      data.user.id
+    );
+
+    await refreshSession();
+
+  } catch (error) {
+    console.error(
+      '[MIA STORE] Error inesperado:',
+      error
+    );
+
+    message(
+      'Error al iniciar sesión: ' + error.message,
+      true
+    );
+
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
   // ==========================================================
   // 11. MOSTRAR Y OCULTAR CONTRASEÑA
   // ==========================================================
