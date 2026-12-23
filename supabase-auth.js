@@ -1,156 +1,633 @@
-/* MIA STORE 2.3: autenticaci贸n con Supabase Auth y perfiles de public.profiles.
-   No usar simult谩neamente login.js (autenticaci贸n local). Las pol铆ticas RLS
-   de Supabase deben proteger los datos y las operaciones privilegiadas. */
+/*
+ * MIA STORE 2.3
+ * Autenticación con Supabase Auth.
+ * Roles obtenidos exclusivamente de public.profiles.
+ *
+ * Roles:
+ * admin    = Administrador
+ * vendedor = Vendedor
+ * seller   = Vendedor (compatibilidad)
+ *
+ * No cargar simultáneamente login.js de autenticación local.
+ * Las políticas RLS deben proteger los datos y las operaciones administrativas.
+ */
+
 (function () {
   'use strict';
+
   const cfg = window.MIA_SUPABASE_CONFIG || {};
+
   const overlay = document.getElementById('auth-overlay');
   const messageBox = document.getElementById('auth-message');
   const loginForm = document.getElementById('auth-login-form');
   const setupForm = document.getElementById('auth-setup-form');
   const recoveryForm = document.getElementById('auth-recovery-form');
+
   let account = null;
   let sequence = 0;
-  const message = (text, error=false) => {
-    if(messageBox){messageBox.textContent=text;messageBox.classList.toggle('error',error);}
-  };
-  const normalizeRole = value => {
+  let sessionPromise = null;
+
+  // ==========================================================
+  // 1. MENSAJES Y NORMALIZACIÓN DE ROLES
+  // ==========================================================
+
+  function message(text, error = false) {
+    if (!messageBox) return;
+
+    messageBox.textContent = text;
+    messageBox.classList.toggle('error', error);
+  }
+
+  function normalizeRole(value) {
     const role = String(value || '').trim().toLowerCase();
-    return role === 'administrador' ? 'admin' : role;
-  };
-  const setView = view => {
-    if(loginForm) loginForm.hidden = view !== 'login';
-    if(setupForm) setupForm.hidden = true; // Altas solo desde un flujo administrativo protegido.
-    if(recoveryForm) recoveryForm.hidden = view !== 'recovery';
-  };
+
+    if (role === 'administrador') return 'admin';
+    if (role === 'seller') return 'vendedor';
+
+    return role;
+  }
+
+  function isAdmin() {
+    return account?.role === 'admin';
+  }
+
+  window.isAdmin = isAdmin;
+
+  // ==========================================================
+  // 2. CONTROL DE FORMULARIOS
+  // ==========================================================
+
+  function setView(view) {
+    if (loginForm) {
+      loginForm.hidden = view !== 'login';
+    }
+
+    // La creación de usuarios debe realizarse mediante
+    // un procedimiento administrativo protegido.
+    if (setupForm) {
+      setupForm.hidden = true;
+    }
+
+    if (recoveryForm) {
+      recoveryForm.hidden = view !== 'recovery';
+    }
+  }
+
+  // ==========================================================
+  // 3. ACTUALIZAR INTERFAZ SEGÚN EL ROL
+  // ==========================================================
+
   function render() {
-    const roleLabel = account?.role === 'admin' ? 'Administrador' : account?.role === 'vendedor' || account?.role === 'seller' ? 'Vendedor' : 'Sin perfil';
+    let roleLabel = 'Sin perfil';
+
+    if (account?.role === 'admin') {
+      roleLabel = 'Administrador';
+    } else if (account?.role === 'vendedor') {
+      roleLabel = 'Vendedor';
+    }
+
     const footer = document.getElementById('footer-session');
-    if(footer) footer.textContent = account ? `馃懁 Usuario: ${account.name} 路 ${roleLabel}` : 'Sin sesi贸n';
+
+    if (footer) {
+      footer.textContent = account
+        ? `👤 Usuario: ${account.name} · ${roleLabel}`
+        : 'Sin sesión';
+    }
+
     const active = document.getElementById('active-user');
-    if(active) active.textContent = account ? `Sesi贸n iniciada: ${account.name} (${roleLabel})` : 'Sin sesi贸n';
+
+    if (active) {
+      active.textContent = account
+        ? `Sesión iniciada: ${account.name} (${roleLabel})`
+        : 'Sin sesión';
+    }
+
+    // Deshabilitar el alta local de usuarios.
     const userForm = document.getElementById('user-form');
-    if(userForm) userForm.hidden = true; // El alta local no crea usuarios de Supabase.
+
+    if (userForm) {
+      userForm.hidden = true;
+    }
+
     const list = document.getElementById('user-list');
-    if(list) list.textContent = 'Los usuarios y perfiles se administran en Supabase.';
-    document.querySelectorAll('[data-tab="seguridad"],[data-tab="respaldo"],[data-tab="config"]').forEach(btn => {
-      btn.hidden = !account || account.role !== 'admin';
+
+    if (list) {
+      list.textContent =
+        'Los usuarios y perfiles se administran en Supabase.';
+    }
+
+    // Solo el administrador puede ver estos módulos.
+    document.querySelectorAll(
+      '[data-tab="seguridad"],' +
+      '[data-tab="respaldo"],' +
+      '[data-tab="config"]'
+    ).forEach(button => {
+      button.hidden = !isAdmin();
     });
   }
+
+  // ==========================================================
+  // 4. BLOQUEAR SISTEMA
+  // ==========================================================
+
   function lock(text) {
     account = null;
     window.miaActiveProfile = null;
-    if(overlay) overlay.hidden = false;
+
+    if (overlay) {
+      overlay.hidden = false;
+    }
+
     document.body.classList.add('login-locked');
-    setView('login');render();
-    if(text) message(text,true);
+
+    setView('login');
+    render();
+
+    if (text) {
+      message(text, true);
+    }
   }
-  // Al cargar, bloquear antes de que se resuelva la sesi贸n as铆ncrona.
+
+  // Bloquear mientras se comprueba la sesión.
   lock();
-  if (!cfg.url || !cfg.anonKey || !window.supabase?.createClient) {
-    message('No se pudo inicializar Supabase. Revisa supabase-config.js y la conexi贸n.',true);
+
+  // ==========================================================
+  // 5. INICIALIZAR SUPABASE
+  // ==========================================================
+
+  if (
+    !cfg.url ||
+    !cfg.anonKey ||
+    !window.supabase?.createClient
+  ) {
+    message(
+      'No se pudo inicializar Supabase. ' +
+      'Revisa supabase-config.js y la conexión.',
+      true
+    );
     return;
   }
-  const client = window.supabase.createClient(cfg.url, cfg.anonKey, {
-    auth: {persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
-  });
-  window.MiaSupabase = client;
-  window.isAdmin = () => account?.role === 'admin';
-  const originalSwitchTab = window.switchTab;
-  window.switchTab = function(tab) {
-    if(!account){lock('Inicia sesi贸n para continuar.');return;}
-    if(['seguridad','respaldo','config'].includes(tab) && account.role !== 'admin') {
-      message('No tienes permisos para abrir este m贸dulo.',true);return;
+
+  const client = window.supabase.createClient(
+    cfg.url,
+    cfg.anonKey,
+    {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
     }
-    return typeof originalSwitchTab === 'function' ? originalSwitchTab.apply(this,arguments) : undefined;
-  };
-  const originalEmitSale = window.emitSale;
-  window.emitSale = function() {
-    if(!account){lock('Inicia sesi贸n para registrar ventas.');return;}
-    return typeof originalEmitSale === 'function' ? originalEmitSale.apply(this,arguments) : undefined;
-  };
-  async function applySession() {
-    const current = ++sequence;
-    const {data:authData,error:authError} = await client.auth.getUser();
-    if(current !== sequence) return;
-    if(authError || !authData?.user){lock();return;}
-    const user = authData.user;
-    const {data:profile,error:profileError} = await client.from('profiles')
-      .select('role').eq('id',user.id).single();
-    if(current !== sequence) return;
-    if(profileError || !profile) {
-      console.error('[MIA STORE] Error de perfil', {userId:user.id, profileError});
-      lock('No se pudo leer tu perfil en profiles. Comprueba que profiles.id coincida con Authentication y revisa las pol铆ticas RLS.');
+  );
+
+  window.MiaSupabase = client;
+
+  // ==========================================================
+  // 6. PROTEGER MÓDULOS
+  // ==========================================================
+
+  const originalSwitchTab = window.switchTab;
+
+  window.switchTab = function (tab) {
+    if (!account) {
+      lock('Inicia sesión para continuar.');
       return;
     }
-    const role = normalizeRole(profile.role);
-    console.info('[MIA STORE] Perfil obtenido de profiles', {userId:user.id,role});
-    if(!['admin','vendedor','seller'].includes(role)) {
-      lock('Tu cuenta no tiene un perfil v谩lido en profiles.');return;
+
+    const adminModules = [
+      'seguridad',
+      'respaldo',
+      'config'
+    ];
+
+    if (
+      adminModules.includes(tab) &&
+      !isAdmin()
+    ) {
+      message(
+        'No tienes permisos para abrir este módulo.',
+        true
+      );
+      return;
     }
-    account = {id:user.id,name:user.user_metadata?.name || user.email || 'Usuario',role};
-    window.miaActiveProfile = {id:account.id,role:account.role};
-    // 脷nica fuente de rol: profiles.role, nunca user_metadata ni localStorage.
-    if(overlay) overlay.hidden = true;
-    document.body.classList.remove('login-locked');
-    render();
-    window.dispatchEvent(new CustomEvent('mia-local-session-active',{detail:{id:account.id,role}}));
-    if(typeof originalSwitchTab === 'function') window.switchTab('dashboard');
-    const welcome=document.getElementById('welcome-screen');
-    const welcomeName=document.getElementById('welcome-user');
-    if(welcome && welcomeName){
-      welcomeName.textContent=account.name;welcome.hidden=false;
-      clearTimeout(window.miaWelcomeTimer);
-      window.miaWelcomeTimer=setTimeout(()=>{welcome.hidden=true;},1750);
+
+    if (typeof originalSwitchTab === 'function') {
+      return originalSwitchTab.apply(this, arguments);
+    }
+  };
+
+  // ==========================================================
+  // 7. PROTEGER REGISTRO DE VENTAS
+  // ==========================================================
+
+  const originalEmitSale = window.emitSale;
+
+  window.emitSale = function () {
+    if (!account) {
+      lock('Inicia sesión para registrar ventas.');
+      return;
+    }
+
+    if (typeof originalEmitSale === 'function') {
+      return originalEmitSale.apply(this, arguments);
+    }
+  };
+
+  // ==========================================================
+  // 8. OBTENER PERFIL DIRECTAMENTE DESDE SUPABASE
+  // ==========================================================
+
+  async function getSupabaseProfile(user) {
+    const { data: profile, error } = await client
+      .from('profiles')
+      .select('id, role')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.error(
+        '[MIA STORE] Error consultando profiles:',
+        error
+      );
+
+      throw new Error(
+        'No se pudo consultar tu perfil en Supabase. ' +
+        'Revisa las políticas RLS y la conexión.'
+      );
+    }
+
+    if (!profile) {
+      throw new Error(
+        'No se encontró tu perfil en public.profiles. ' +
+        'Verifica que profiles.id coincida con Authentication.'
+      );
+    }
+
+    const role = normalizeRole(profile.role);
+
+    if (!['admin', 'vendedor'].includes(role)) {
+      throw new Error(
+        'Tu cuenta no tiene un rol válido en profiles. ' +
+        'Contacta al administrador.'
+      );
+    }
+
+    return {
+      id: user.id,
+      name:
+        user.user_metadata?.name ||
+        user.email ||
+        'Usuario',
+      role
+    };
+  }
+
+  // ==========================================================
+  // 9. APLICAR SESIÓN Y ROL REAL
+  // ==========================================================
+
+  async function applySession() {
+    const current = ++sequence;
+
+    try {
+      // Obtener el usuario desde Supabase Auth.
+      const {
+        data: authData,
+        error: authError
+      } = await client.auth.getUser();
+
+      if (current !== sequence) return;
+
+      if (authError || !authData?.user) {
+        lock('Inicia sesión para continuar.');
+        return;
+      }
+
+      const user = authData.user;
+
+      // Consultar el rol desde public.profiles.
+      const profile = await getSupabaseProfile(user);
+
+      if (current !== sequence) return;
+
+      // Actualizar cuenta activa.
+      account = profile;
+
+      // Publicar el perfil para los demás módulos.
+      window.miaActiveProfile = {
+        id: profile.id,
+        role: profile.role
+      };
+
+      console.info(
+        '[MIA STORE] Perfil cargado desde Supabase:',
+        {
+          userId: profile.id,
+          role: profile.role
+        }
+      );
+
+      // Desbloquear interfaz.
+      if (overlay) {
+        overlay.hidden = true;
+      }
+
+      document.body.classList.remove('login-locked');
+
+      render();
+
+      // Notificar a los demás módulos.
+      window.dispatchEvent(
+        new CustomEvent('mia-local-session-active', {
+          detail: {
+            id: profile.id,
+            role: profile.role
+          }
+        })
+      );
+
+      // Abrir panel principal.
+      if (typeof originalSwitchTab === 'function') {
+        window.switchTab('dashboard');
+      }
+
+      // Mostrar pantalla de bienvenida.
+      const welcome =
+        document.getElementById('welcome-screen');
+
+      const welcomeName =
+        document.getElementById('welcome-user');
+
+      if (welcome && welcomeName) {
+        welcomeName.textContent = profile.name;
+        welcome.hidden = false;
+
+        clearTimeout(window.miaWelcomeTimer);
+
+        window.miaWelcomeTimer = setTimeout(() => {
+          welcome.hidden = true;
+        }, 1750);
+      }
+
+    } catch (error) {
+      if (current !== sequence) return;
+
+      console.error(
+        '[MIA STORE] Error cargando sesión:',
+        error
+      );
+
+      lock(
+        error.message ||
+        'No se pudo cargar la sesión desde Supabase.'
+      );
     }
   }
-  loginForm?.addEventListener('submit',async event=>{
-    event.preventDefault();
-    const button=loginForm.querySelector('button[type="submit"]');
-    if(button)button.disabled=true;
-    try{
-      const values=Object.fromEntries(new FormData(loginForm));
-      const {error}=await client.auth.signInWithPassword({email:String(values.email||'').trim(),password:values.password});
-      if(error)throw error;
-      await applySession();
-    }catch(error){lock(error.message||'No se pudo iniciar sesi贸n.');}
-    finally{if(button)button.disabled=false;}
-  });
-  document.querySelectorAll('[data-password-target]').forEach(button=>{
-    button.addEventListener('click',()=>{
-      const input=document.getElementById(button.dataset.passwordTarget);
-      if(!input)return;
-      const visible=input.type==='password';input.type=visible?'text':'password';
-      button.textContent=visible?'Ocultar':'Mostrar';
+
+  // Evitar consultas simultáneas innecesarias.
+  function refreshSession() {
+    if (sessionPromise) {
+      return sessionPromise;
+    }
+
+    sessionPromise = applySession().finally(() => {
+      sessionPromise = null;
+    });
+
+    return sessionPromise;
+  }
+
+  // ==========================================================
+  // 10. INICIO DE SESIÓN
+  // ==========================================================
+
+  loginForm?.addEventListener(
+    'submit',
+    async function (event) {
+      event.preventDefault();
+
+      const button = loginForm.querySelector(
+        'button[type="submit"]'
+      );
+
+      if (button) {
+        button.disabled = true;
+      }
+
+      try {
+        const values = Object.fromEntries(
+          new FormData(loginForm)
+        );
+
+        const email = String(
+          values.email || ''
+        ).trim();
+
+        const password = String(
+          values.password || ''
+        );
+
+        if (!email || !password) {
+          throw new Error(
+            'Ingresa tu correo y contraseña.'
+          );
+        }
+
+        const { error } =
+          await client.auth.signInWithPassword({
+            email,
+            password
+          });
+
+        if (error) {
+          throw error;
+        }
+
+        await refreshSession();
+
+      } catch (error) {
+        lock(
+          error.message ||
+          'No se pudo iniciar sesión.'
+        );
+      } finally {
+        if (button) {
+          button.disabled = false;
+        }
+      }
+    }
+  );
+
+  // ==========================================================
+  // 11. MOSTRAR Y OCULTAR CONTRASEÑA
+  // ==========================================================
+
+  document.querySelectorAll(
+    '[data-password-target]'
+  ).forEach(button => {
+    button.addEventListener('click', () => {
+      const input = document.getElementById(
+        button.dataset.passwordTarget
+      );
+
+      if (!input) return;
+
+      const visible = input.type === 'password';
+
+      input.type = visible
+        ? 'text'
+        : 'password';
+
+      button.textContent = visible
+        ? 'Ocultar'
+        : 'Mostrar';
     });
   });
-  document.getElementById('auth-forgot')?.addEventListener('click',()=>{
-    setView('recovery');message('Introduce tu correo para recibir el enlace de recuperaci贸n.');
-  });
-  document.getElementById('auth-back')?.addEventListener('click',()=>{setView('login');message('Accede con tu correo y contrase帽a.');});
-  recoveryForm?.addEventListener('submit',async event=>{
-    event.preventDefault();
-    const email=String(new FormData(recoveryForm).get('email')||'').trim();
-    if(!email){message('Ingresa tu correo electr贸nico.',true);return;}
-    const {error}=await client.auth.resetPasswordForEmail(email);
-    if(error)message(error.message,true);
-    else message('Si el correo existe, recibir谩s un enlace de recuperaci贸n.');
-  });
-  window.logoutLocal=async function(){
-    ++sequence;lock();
-    const {error}=await client.auth.signOut();
-    if(error)message('No se pudo cerrar la sesi贸n en Supabase: '+error.message,true);
-  };
-  window.confirmLogoutLocal=async function(){
-    if(typeof window.miaConfirm==='function'){
-      if(!await window.miaConfirm('驴Deseas cerrar tu sesi贸n de M脥A STORE?',{title:'Cerrar sesi贸n',acceptText:'Cerrar sesi贸n'}))return;
+
+  // ==========================================================
+  // 12. RECUPERAR CONTRASEÑA
+  // ==========================================================
+
+  document.getElementById('auth-forgot')
+    ?.addEventListener('click', () => {
+      setView('recovery');
+
+      message(
+        'Introduce tu correo para recibir ' +
+        'el enlace de recuperación.'
+      );
+    });
+
+  document.getElementById('auth-back')
+    ?.addEventListener('click', () => {
+      setView('login');
+
+      message(
+        'Accede con tu correo y contraseña.'
+      );
+    });
+
+  recoveryForm?.addEventListener(
+    'submit',
+    async function (event) {
+      event.preventDefault();
+
+      const email = String(
+        new FormData(recoveryForm).get('email') || ''
+      ).trim();
+
+      if (!email) {
+        message(
+          'Ingresa tu correo electrónico.',
+          true
+        );
+        return;
+      }
+
+      const { error } =
+        await client.auth.resetPasswordForEmail(email);
+
+      if (error) {
+        message(error.message, true);
+      } else {
+        message(
+          'Si el correo existe, recibirás ' +
+          'un enlace de recuperación.'
+        );
+      }
     }
+  );
+
+  // ==========================================================
+  // 13. CERRAR SESIÓN
+  // ==========================================================
+
+  window.logoutLocal = async function () {
+    ++sequence;
+
+    lock();
+
+    try {
+      const { error } = await client.auth.signOut();
+
+      if (error) {
+        message(
+          'No se pudo cerrar la sesión en Supabase: ' +
+          error.message,
+          true
+        );
+      }
+    } catch (error) {
+      message(
+        'Error al cerrar sesión: ' + error.message,
+        true
+      );
+    }
+  };
+
+  window.confirmLogoutLocal = async function () {
+    if (typeof window.miaConfirm === 'function') {
+      const confirmed = await window.miaConfirm(
+        '¿Deseas cerrar tu sesión de MIA STORE?',
+        {
+          title: 'Cerrar sesión',
+          acceptText: 'Cerrar sesión'
+        }
+      );
+
+      if (!confirmed) return;
+    }
+
     await window.logoutLocal();
   };
-  client.auth.onAuthStateChange((event)=>{
-    if(event==='SIGNED_OUT')lock();
-    if(event==='TOKEN_REFRESHED')return;
-    if(event==='SIGNED_IN' || event==='USER_UPDATED')setTimeout(()=>applySession().catch(e=>lock(e.message)),0);
+
+  // ==========================================================
+  // 14. DETECTAR CAMBIOS DE AUTENTICACIÓN
+  // ==========================================================
+
+  client.auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') {
+      ++sequence;
+      lock();
+      return;
+    }
+
+    if (event === 'TOKEN_REFRESHED') {
+      return;
+    }
+
+    if (
+      event === 'SIGNED_IN' ||
+      event === 'USER_UPDATED'
+    ) {
+      setTimeout(() => {
+        refreshSession().catch(error => {
+          console.error(
+            '[MIA STORE] Error actualizando sesión:',
+            error
+          );
+
+          lock(
+            'No se pudo actualizar la sesión.'
+          );
+        });
+      }, 0);
+    }
   });
-  applySession().catch(e=>lock(e.message));
+
+  // ==========================================================
+  // 15. COMPROBAR SESIÓN AL CARGAR LA PÁGINA
+  // ==========================================================
+
+  refreshSession().catch(error => {
+    console.error(
+      '[MIA STORE] Error inicializando sesión:',
+      error
+    );
+
+    lock(
+      'No se pudo iniciar la sesión.'
+    );
+  });
+
 })();
