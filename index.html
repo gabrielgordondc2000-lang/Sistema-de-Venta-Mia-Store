@@ -49,7 +49,7 @@
       </div>
 
       <div id="admin-create-card" class="card hidden">
-        <h3>Agregar nuevo usuario y perfil</h3>
+        <h3>Agregar nuevo usuario (Auth + Perfil)</h3>
         <div class="row">
           <input id="new-email" type="email" placeholder="Correo" />
           <input id="new-password" type="password" placeholder="Contraseña (mín. 6)" />
@@ -60,7 +60,7 @@
             <option value="almacen">almacen</option>
             <option value="admin">admin</option>
           </select>
-          <button id="btn-create-user">Crear usuario y perfil</button>
+          <button id="btn-create-user">Crear en Supabase</button>
         </div>
         <small id="create-status"></small>
       </div>
@@ -227,18 +227,7 @@
     });
 
     $('btn-create-user').addEventListener('click', async () => {
-      const email = $('new-email').value.trim();
-      const password = $('new-password').value;
-      const username = $('new-username').value.trim();
-      const full_name = $('new-fullname').value.trim();
-      const role = $('new-role').value;
-
-      if (!email || !password || !username || !full_name) {
-        $('create-status').textContent = 'Completa correo, contraseña, usuario y nombre.';
-        return;
-      }
-
-      $('create-status').textContent = 'Creando usuario y perfil...';
+      $('create-status').textContent = 'Creando usuario...';
       const { data: sessionData } = await supabase.auth.getSession();
       const token = sessionData.session?.access_token;
 
@@ -248,19 +237,21 @@
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ email, password, username, full_name, role }),
+        body: JSON.stringify({
+          email: $('new-email').value.trim(),
+          password: $('new-password').value,
+          username: $('new-username').value.trim(),
+          full_name: $('new-fullname').value.trim(),
+          role: $('new-role').value,
+        }),
       });
 
       const json = await res.json();
       if (!res.ok) {
-        $('create-status').textContent = json.error || 'Error al crear usuario y perfil.';
+        $('create-status').textContent = json.error || 'Error al crear';
         return;
       }
 
-      $('new-email').value = '';
-      $('new-password').value = '';
-      $('new-username').value = '';
-      $('new-fullname').value = '';
       $('create-status').textContent = 'Usuario y perfil creados en Supabase.';
       await loadProfiles(true);
     });
