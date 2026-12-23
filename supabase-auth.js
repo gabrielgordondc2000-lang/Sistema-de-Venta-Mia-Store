@@ -11,11 +11,22 @@
     if (!session?.user) return;
     const user = session.user;
     const name = user.user_metadata?.name || user.email || 'Usuario';
-    let role = user.user_metadata?.role || 'seller';
+    let role = String(user.user_metadata?.role || 'seller').toLowerCase();
     try {
-      const { data } = await client.from('profiles').select('role').eq('id', user.id).maybeSingle();
-      if (data?.role) role = data.role;
-    } catch (_) {}
+      const { data, error } = await client.from('profiles').select('role').eq('id', user.id).maybeSingle();
+      if (error) {
+        console.error('No se pudo leer el perfil de Supabase:', error);
+        message('No se pudo cargar el perfil; revisa RLS y la tabla profiles.', true);
+      } else if (data?.role) {
+        role = String(data.role).toLowerCase();
+      } else {
+        console.warn('No existe un perfil para el usuario', user.id);
+      }
+    } catch (error) {
+      console.error('Error consultando profiles:', error);
+    }
+    role = role === 'administrador' ? 'admin' : role;
+    console.info('MÍA STORE sesión Supabase:', { userId: user.id, role });
     if (typeof loginAs === 'function') loginAs({ id: user.id, name, role });
   }
 
@@ -38,7 +49,7 @@
     try {
       if (form.id === 'auth-login-form') {
         const { data: auth, error } = await client.auth.signInWithPassword({
-          email: String(data.email || '').trim(),
+          email: String(data.email || data.username || '').trim(),
           password: data.password
         });
         if (error) throw error;
