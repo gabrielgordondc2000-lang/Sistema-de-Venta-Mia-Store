@@ -1,91 +1,153 @@
+/* MIA STORE 2.3: autenticación con Supabase Auth y perfiles de public.profiles.
+   No usar simultáneamente login.js (autenticación local). Las políticas RLS
+   de Supabase deben proteger los datos y las operaciones privilegiadas. */
 (function () {
-  const config = window.MIA_SUPABASE_CONFIG || {};
-  if (!config.url || !config.anonKey || !window.supabase) return;
-
-  const client = window.supabase.createClient(config.url, config.anonKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  'use strict';
+  const cfg = window.MIA_SUPABASE_CONFIG || {};
+  const overlay = document.getElementById('auth-overlay');
+  const messageBox = document.getElementById('auth-message');
+  const loginForm = document.getElementById('auth-login-form');
+  const setupForm = document.getElementById('auth-setup-form');
+  const recoveryForm = document.getElementById('auth-recovery-form');
+  let account = null;
+  let sequence = 0;
+  const message = (text, error=false) => {
+    if(messageBox){messageBox.textContent=text;messageBox.classList.toggle('error',error);}
+  };
+  const normalizeRole = value => {
+    const role = String(value || '').trim().toLowerCase();
+    return role === 'administrador' ? 'admin' : role;
+  };
+  const setView = view => {
+    if(loginForm) loginForm.hidden = view !== 'login';
+    if(setupForm) setupForm.hidden = true; // Altas solo desde un flujo administrativo protegido.
+    if(recoveryForm) recoveryForm.hidden = view !== 'recovery';
+  };
+  function render() {
+    const roleLabel = account?.role === 'admin' ? 'Administrador' : account?.role === 'vendedor' || account?.role === 'seller' ? 'Vendedor' : 'Sin perfil';
+    const footer = document.getElementById('footer-session');
+    if(footer) footer.textContent = account ? `👤 Usuario: ${account.name} · ${roleLabel}` : 'Sin sesión';
+    const active = document.getElementById('active-user');
+    if(active) active.textContent = account ? `Sesión iniciada: ${account.name} (${roleLabel})` : 'Sin sesión';
+    const userForm = document.getElementById('user-form');
+    if(userForm) userForm.hidden = true; // El alta local no crea usuarios de Supabase.
+    const list = document.getElementById('user-list');
+    if(list) list.textContent = 'Los usuarios y perfiles se administran en Supabase.';
+    document.querySelectorAll('[data-tab="seguridad"],[data-tab="respaldo"],[data-tab="config"]').forEach(btn => {
+      btn.hidden = !account || account.role !== 'admin';
+    });
+  }
+  function lock(text) {
+    account = null;
+    window.miaActiveProfile = null;
+    if(overlay) overlay.hidden = false;
+    document.body.classList.add('login-locked');
+    setView('login');render();
+    if(text) message(text,true);
+  }
+  // Al cargar, bloquear antes de que se resuelva la sesión asíncrona.
+  lock();
+  if (!cfg.url || !cfg.anonKey || !window.supabase?.createClient) {
+    message('No se pudo inicializar Supabase. Revisa supabase-config.js y la conexión.',true);
+    return;
+  }
+  const client = window.supabase.createClient(cfg.url, cfg.anonKey, {
+    auth: {persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
   });
   window.MiaSupabase = client;
-
-  async function applySupabaseSession(session) {
-    if (!session?.user) return;
-    const user = session.user;
-    const name = user.user_metadata?.name || user.email || 'Usuario';
-    let role = String(user.user_metadata?.role || 'seller').toLowerCase();
-    try {
-      const { data, error } = await client.from('profiles').select('role').eq('id', user.id).maybeSingle();
-      if (error) {
-        console.error('No se pudo leer el perfil de Supabase:', error);
-        message('No se pudo cargar el perfil; revisa RLS y la tabla profiles.', true);
-      } else if (data?.role) {
-        role = String(data.role).toLowerCase();
-      } else {
-        console.warn('No existe un perfil para el usuario', user.id);
-      }
-    } catch (error) {
-      console.error('Error consultando profiles:', error);
+  window.isAdmin = () => account?.role === 'admin';
+  const originalSwitchTab = window.switchTab;
+  window.switchTab = function(tab) {
+    if(!account){lock('Inicia sesión para continuar.');return;}
+    if(['seguridad','respaldo','config'].includes(tab) && account.role !== 'admin') {
+      message('No tienes permisos para abrir este módulo.',true);return;
     }
-    role = role === 'administrador' ? 'admin' : role;
-    console.info('MÍA STORE sesión Supabase:', { userId: user.id, role });
-    if (typeof loginAs === 'function') loginAs({ id: user.id, name, role });
-  }
-
-  function message(text, error = false) {
-    const box = document.getElementById('auth-message');
-    if (box) {
-      box.textContent = text;
-      box.classList.toggle('error', error);
+    return typeof originalSwitchTab === 'function' ? originalSwitchTab.apply(this,arguments) : undefined;
+  };
+  const originalEmitSale = window.emitSale;
+  window.emitSale = function() {
+    if(!account){lock('Inicia sesión para registrar ventas.');return;}
+    return typeof originalEmitSale === 'function' ? originalEmitSale.apply(this,arguments) : undefined;
+  };
+  async function applySession() {
+    const current = ++sequence;
+    const {data:authData,error:authError} = await client.auth.getUser();
+    if(current !== sequence) return;
+    if(authError || !authData?.user){lock();return;}
+    const user = authData.user;
+    const {data:profile,error:profileError} = await client.from('profiles')
+      .select('role').eq('id',user.id).single();
+    if(current !== sequence) return;
+    if(profileError || !profile) {
+      lock('No se pudo leer tu perfil en profiles. Comprueba que profiles.id coincida con Authentication y revisa las políticas RLS.');
+      return;
+    }
+    const role = normalizeRole(profile.role);
+    if(!['admin','vendedor','seller'].includes(role)) {
+      lock('Tu cuenta no tiene un perfil válido en profiles.');return;
+    }
+    account = {id:user.id,name:user.user_metadata?.name || user.email || 'Usuario',role};
+    window.miaActiveProfile = {id:account.id,role:account.role};
+    if(overlay) overlay.hidden = true;
+    document.body.classList.remove('login-locked');
+    render();
+    window.dispatchEvent(new CustomEvent('mia-local-session-active',{detail:{id:account.id,role}}));
+    if(typeof originalSwitchTab === 'function') window.switchTab('dashboard');
+    const welcome=document.getElementById('welcome-screen');
+    const welcomeName=document.getElementById('welcome-user');
+    if(welcome && welcomeName){
+      welcomeName.textContent=account.name;welcome.hidden=false;
+      clearTimeout(window.miaWelcomeTimer);
+      window.miaWelcomeTimer=setTimeout(()=>{welcome.hidden=true;},1750);
     }
   }
-
-  document.addEventListener('submit', async (event) => {
-    const form = event.target;
-    if (!form.matches('#auth-login-form, #auth-setup-form')) return;
+  loginForm?.addEventListener('submit',async event=>{
     event.preventDefault();
-    event.stopImmediatePropagation();
-    const data = Object.fromEntries(new FormData(form));
-    const button = form.querySelector('button[type="submit"]');
-    if (button) button.disabled = true;
-    try {
-      if (form.id === 'auth-login-form') {
-        const { data: auth, error } = await client.auth.signInWithPassword({
-          email: String(data.email || data.username || '').trim(),
-          password: data.password
-        });
-        if (error) throw error;
-        await applySupabaseSession(auth.session);
-        message('Sesión iniciada.');
-      } else {
-        if (!String(data.password || '').match(/^.{8,}$/)) throw new Error('La contraseña debe tener al menos 8 caracteres.');
-        const { data: auth, error } = await client.auth.signUp({
-          email: String(data.email || '').trim(),
-          password: data.password,
-          options: { data: { name: String(data.username || '').trim() } }
-        });
-        if (error) throw error;
-        if (auth.session) {
-          await applySupabaseSession(auth.session);
-        } else {
-          message('Cuenta creada. Confirma el correo antes de iniciar sesión.');
-        }
-      }
-    } catch (error) {
-      message(error.message || 'No se pudo completar el acceso.', true);
-    } finally {
-      if (button) button.disabled = false;
-    }
-  }, true);
-
-  const originalLogout = window.logoutLocal;
-  window.logoutLocal = async function () {
-    await client.auth.signOut();
-    if (typeof originalLogout === 'function') originalLogout();
+    const button=loginForm.querySelector('button[type="submit"]');
+    if(button)button.disabled=true;
+    try{
+      const values=Object.fromEntries(new FormData(loginForm));
+      const {error}=await client.auth.signInWithPassword({email:String(values.email||'').trim(),password:values.password});
+      if(error)throw error;
+      await applySession();
+    }catch(error){lock(error.message||'No se pudo iniciar sesión.');}
+    finally{if(button)button.disabled=false;}
+  });
+  document.querySelectorAll('[data-password-target]').forEach(button=>{
+    button.addEventListener('click',()=>{
+      const input=document.getElementById(button.dataset.passwordTarget);
+      if(!input)return;
+      const visible=input.type==='password';input.type=visible?'text':'password';
+      button.textContent=visible?'Ocultar':'Mostrar';
+    });
+  });
+  document.getElementById('auth-forgot')?.addEventListener('click',()=>{
+    setView('recovery');message('Introduce tu correo para recibir el enlace de recuperación.');
+  });
+  document.getElementById('auth-back')?.addEventListener('click',()=>{setView('login');message('Accede con tu correo y contraseña.');});
+  recoveryForm?.addEventListener('submit',async event=>{
+    event.preventDefault();
+    const email=String(new FormData(recoveryForm).get('email')||'').trim();
+    if(!email){message('Ingresa tu correo electrónico.',true);return;}
+    const {error}=await client.auth.resetPasswordForEmail(email);
+    if(error)message(error.message,true);
+    else message('Si el correo existe, recibirás un enlace de recuperación.');
+  });
+  window.logoutLocal=async function(){
+    ++sequence;lock();
+    const {error}=await client.auth.signOut();
+    if(error)message('No se pudo cerrar la sesión en Supabase: '+error.message,true);
   };
-  window.confirmLogoutLocal = async function () {
-    if (typeof miaConfirm === 'function' && await miaConfirm('¿Deseas cerrar tu sesión de MÍA STORE?', { title: 'Cerrar sesión', acceptText: 'Cerrar sesión' })) {
-      window.logoutLocal();
+  window.confirmLogoutLocal=async function(){
+    if(typeof window.miaConfirm==='function'){
+      if(!await window.miaConfirm('¿Deseas cerrar tu sesión de MÍA STORE?',{title:'Cerrar sesión',acceptText:'Cerrar sesión'}))return;
     }
+    await window.logoutLocal();
   };
-
-  client.auth.getSession().then(({ data }) => applySupabaseSession(data.session));
+  client.auth.onAuthStateChange((event)=>{
+    if(event==='SIGNED_OUT')lock();
+    if(event==='TOKEN_REFRESHED')return;
+    if(event==='SIGNED_IN' || event==='USER_UPDATED')setTimeout(()=>applySession().catch(e=>lock(e.message)),0);
+  });
+  applySession().catch(e=>lock(e.message));
 })();
