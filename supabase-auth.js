@@ -1,6 +1,6 @@
 /*
  * MIA STORE 2.3
- * Autenticaci贸n con Supabase Auth.
+ * Autenticación con Supabase Auth.
  * Roles obtenidos exclusivamente de public.profiles.
  *
  * Roles:
@@ -8,8 +8,8 @@
  * vendedor = Vendedor
  * seller   = Vendedor (compatibilidad)
  *
- * No cargar simult谩neamente login.js de autenticaci贸n local.
- * Las pol铆ticas RLS deben proteger los datos y las operaciones administrativas.
+ * No cargar simultáneamente login.js de autenticación local.
+ * Las políticas RLS deben proteger los datos y las operaciones administrativas.
  */
 
 (function () {
@@ -51,10 +51,10 @@
       account?.role === 'vendedor' ? 'Vendedor' : 'Sin perfil';
     const footer = el('footer-session');
     if (footer) footer.textContent = account ?
-      `馃懁 Usuario: ${account.name} 路 ${label}` : 'Sin sesi贸n';
+      `Usuario: ${account.name} · ${label}` : 'Sin sesión';
     const active = el('active-user');
     if (active) active.textContent = account ?
-      `Sesi贸n iniciada: ${account.name} (${label})` : 'Sin sesi贸n';
+      `Sesión iniciada: ${account.name} (${label})` : 'Sin sesión';
     const userForm = el('user-form');
     if (userForm) userForm.hidden = true;
     const list = el('user-list');
@@ -74,11 +74,20 @@
     if (text) message(text, true);
   }
   lock();
-  if (!cfg.url || !cfg.anonKey || !window.supabase?.createClient) {
-    message('No se pudo inicializar Supabase. Revisa supabase-config.js y la conexi贸n.', true);
+
+  const url = String(cfg.url || '').trim();
+  const anonKey = String(cfg.anonKey || '').trim();
+  const createClient = window.supabase?.createClient;
+
+  if (!url || !anonKey || typeof createClient !== 'function') {
+    const reason = typeof createClient !== 'function'
+      ? 'No se cargó el SDK de Supabase (revisa red/CDN).'
+      : 'Falta url o anonKey en supabase-config.js.';
+    message(`No se pudo inicializar Supabase. ${reason}`, true);
     return;
   }
-  const client = window.supabase.createClient(cfg.url, cfg.anonKey, {
+
+  const client = createClient(url, anonKey, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   window.MiaSupabase = client;
@@ -87,7 +96,7 @@
   window.switchTab = function(tab) {
     if (!account) { if (overlay) overlay.hidden = false; return; }
     if (['seguridad','respaldo','config'].includes(tab) && !window.isAdmin()) {
-      message('No tienes permisos para abrir este m贸dulo.', true);
+      message('No tienes permisos para abrir este módulo.', true);
       return;
     }
     if (typeof originalSwitchTab === 'function')
@@ -95,7 +104,7 @@
   };
   const originalEmitSale = window.emitSale;
   window.emitSale = function() {
-    if (!account) { message('Inicia sesi贸n para registrar ventas.', true); return; }
+    if (!account) { message('Inicia sesión para registrar ventas.', true); return; }
     if (typeof originalEmitSale === 'function')
       return originalEmitSale.apply(this, arguments);
   };
@@ -103,16 +112,14 @@
   async function readProfile(user) {
     const { data, error } = await client.from('profiles')
       .select('id, role').eq('id', user.id).maybeSingle();
-    if (error) throw new Error('No se pudo consultar profiles. Revisa la pol铆tica RLS: ' + error.message);
+    if (error) throw new Error('No se pudo consultar profiles. Revisa la política RLS: ' + error.message);
     if (!data) throw new Error('No existe un perfil para este usuario. Verifica profiles.id y Authentication Users.');
     const role = normalizeRole(data.role);
     if (!['admin', 'vendedor'].includes(role))
-      throw new Error('El rol en profiles no es v谩lido. Debe ser admin o vendedor.');
+      throw new Error('El rol en profiles no es válido. Debe ser admin o vendedor.');
     return { id: user.id, name: user.user_metadata?.name || user.email || 'Usuario', role };
   }
 
-  // Una sola carga de perfil por vez. Los eventos SIGNED_IN no disparan
-  // otra carga mientras el formulario est谩 autenticando.
   async function activateSession(user, token) {
     const profile = await readProfile(user);
     if (token !== generation || signingOut) return;
@@ -159,7 +166,7 @@
     const values = new FormData(loginForm);
     const email = String(values.get('email') || '').trim();
     const password = String(values.get('password') || '');
-    if (!email || !password) { message('Ingresa tu correo y contrase帽a.', true); return; }
+    if (!email || !password) { message('Ingresa tu correo y contraseña.', true); return; }
     loginBusy = true;
     if (button) button.disabled = true;
     message('Validando credenciales...');
@@ -167,43 +174,44 @@
       const { data, error } = await client.auth.signInWithPassword({ email, password });
       if (error) {
         if (error.message === 'Invalid login credentials')
-          throw new Error('Supabase rechaz贸 el correo o la contrase帽a. Verifica Authentication > Users y el proyecto configurado.');
+          throw new Error('Supabase rechazó el correo o la contraseña. Verifica Authentication > Users y el proyecto configurado.');
         if (error.message === 'Email not confirmed')
-          throw new Error('Debes confirmar tu correo electr贸nico.');
+          throw new Error('Debes confirmar tu correo electrónico.');
         throw error;
       }
-      if (!data?.user) throw new Error('Supabase no devolvi贸 un usuario autenticado.');
+      if (!data?.user) throw new Error('Supabase no devolvió un usuario autenticado.');
       await loadSession(data.user);
     } catch (error) {
       console.error('[MIA STORE] Error de acceso:', error);
-      message(error.message || 'No se pudo iniciar sesi贸n.', true);
+      message(error.message || 'No se pudo iniciar sesión.', true);
     } finally {
       loginBusy = false;
       if (button) button.disabled = false;
     }
   });
 
-  // La contrase帽a permanece siempre oculta. No se instala un control Mostrar.
   const passwordInput = el('auth-login-password');
   if (passwordInput) passwordInput.type = 'password';
 
   el('auth-forgot')?.addEventListener('click', () => {
     setView('recovery');
-    message('Introduce tu correo para recibir el enlace de recuperaci贸n.');
+    message('Introduce tu correo para recibir el enlace de recuperación.');
   });
   el('auth-back')?.addEventListener('click', () => {
-    setView('login'); message('Accede con tu correo y contrase帽a.');
+    setView('login'); message('Accede con tu correo y contraseña.');
   });
   recoveryForm?.addEventListener('submit', async event => {
     event.preventDefault();
     const button = recoveryForm.querySelector('button[type="submit"]');
     const email = String(new FormData(recoveryForm).get('email') || '').trim();
-    if (!email) { message('Ingresa tu correo electr贸nico.', true); return; }
+    if (!email) { message('Ingresa tu correo electrónico.', true); return; }
     if (button) button.disabled = true;
     try {
-      const { error } = await client.auth.resetPasswordForEmail(email);
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin
+      });
       if (error) throw error;
-      message('Si el correo existe, recibir谩s un enlace de recuperaci贸n.');
+      message('Si el correo existe, recibirás un enlace de recuperación.');
     } catch (error) { message(error.message, true); }
     finally { if (button) button.disabled = false; }
   });
@@ -216,13 +224,13 @@
       const { error } = await client.auth.signOut();
       if (error) throw error;
     } catch (error) {
-      message('No se pudo cerrar sesi贸n en Supabase: ' + error.message, true);
+      message('No se pudo cerrar sesión en Supabase: ' + error.message, true);
     } finally { signingOut = false; }
   };
   window.confirmLogoutLocal = async function() {
     if (typeof window.miaConfirm === 'function') {
-      if (!await window.miaConfirm('驴Deseas cerrar tu sesi贸n de M脥A STORE?',
-        { title: 'Cerrar sesi贸n', acceptText: 'Cerrar sesi贸n' })) return;
+      if (!await window.miaConfirm('¿Deseas cerrar tu sesión de MÍA STORE?',
+        { title: 'Cerrar sesión', acceptText: 'Cerrar sesión' })) return;
     }
     await window.logoutLocal();
   };
@@ -235,18 +243,16 @@
     }
     if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
       if (loginBusy || signingOut || sessionBusy) return;
-      // Fuera del callback de Supabase para evitar bloqueo del cliente.
       setTimeout(() => {
         if (loginBusy || signingOut || sessionBusy) return;
         loadSession(session?.user).catch(error => {
-          console.error('[MIA STORE] Sesi贸n:', error);
+          console.error('[MIA STORE] Sesión:', error);
           lock(error.message);
         });
       }, 0);
     }
   });
 
-  // La comprobaci贸n inicial se realiza una vez.
   loadSession().catch(error => {
     console.error('[MIA STORE] Inicio:', error);
     lock(error.message);
