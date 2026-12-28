@@ -1,15 +1,12 @@
 /*
  * MIA STORE 2.3
- * Autenticación con Supabase Auth.
+ * Autenticación con Supabase Auth + Gestión de perfiles desde la web.
  * Roles obtenidos exclusivamente de public.profiles.
  *
  * Roles:
  * admin    = Administrador
  * vendedor = Vendedor
  * seller   = Vendedor (compatibilidad)
- *
- * No cargar simultáneamente login.js de autenticación local.
- * Las políticas RLS deben proteger los datos y las operaciones administrativas.
  */
 
 (function () {
@@ -33,12 +30,21 @@
     messageBox.textContent = text;
     messageBox.classList.toggle('error', error);
   }
+
+  function setUserMsg(text, isError = false) {
+    const msgEl = el('user-form-msg');
+    if (!msgEl) return;
+    msgEl.textContent = text;
+    msgEl.style.color = isError ? 'var(--danger, #dc2626)' : 'var(--text-muted, #4b5563)';
+  }
+
   function normalizeRole(value) {
     const role = String(value || '').trim().toLowerCase();
     if (role === 'administrador') return 'admin';
     if (role === 'seller') return 'vendedor';
     return role;
   }
+
   window.isAdmin = () => account?.role === 'admin';
 
   function setView(view) {
@@ -46,6 +52,7 @@
     if (setupForm) setupForm.hidden = true;
     if (recoveryForm) recoveryForm.hidden = view !== 'recovery';
   }
+
   function render() {
     const label = account?.role === 'admin' ? 'Administrador' :
       account?.role === 'vendedor' ? 'Vendedor' : 'Sin perfil';
@@ -55,14 +62,17 @@
     const active = el('active-user');
     if (active) active.textContent = account ?
       `Sesión iniciada: ${account.name} (${label})` : 'Sin sesión';
+
     const userForm = el('user-form');
-    if (userForm) userForm.hidden = true;
-    const list = el('user-list');
-    if (list) list.textContent = 'Los usuarios y perfiles se administran en Supabase.';
+    if (userForm) {
+      userForm.hidden = !window.isAdmin();
+    }
+
     document.querySelectorAll('[data-tab="seguridad"],[data-tab="respaldo"],[data-tab="config"]').forEach(button => {
       button.hidden = !window.isAdmin();
     });
   }
+
   function lock(text) {
     account = null;
     lastActivatedUser = null;
@@ -92,6 +102,135 @@
   });
   window.MiaSupabase = client;
 
+  // ================= GESTIÓN DE USUARIOS EN #tab-seguridad =================
+  async function renderProfiles() {
+    const listEl = el('user-list');
+    const userForm = el('user-form');
+    if (!account) return;
+
+    const isAdmin = window.isAdmin();
+    if (userForm) {
+      userForm.hidden = false; // siempre visible en la pestaña Usuarios
+      userForm.querySelectorAll('input, select, button').forEach(node => {
+        node.disabled = !isAdmin;
+      });
+    }
+
+    if (!listEl) return;
+    listEl.innerHTML = '<p class="field-help">Cargando perfiles...</p>';
+
+    const { data: profiles, error } = await client
+      .from('profiles')
+      .select('id, email, name, role, created_at')
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      listEl.innerHTML = `<p class="field-help" style="color:var(--danger,#dc2626);">${error.message}</p>`;
+      return;
+    }
+
+    if (!isAdmin) {
+      setUserMsg('Solo un administrador puede crear o editar perfiles.', true);
+    }
+
+    listEl.innerHTML = (profiles || []).map(p => {
+      const displayName = p.name || p.email || 'Usuario';
+      const displayEmail = p.email || p.id;
+      const roleVal = normalizeRole(p.role);
+      const isSelf = p.id === account.id;
+      return `
+        <div class="addon-row" style="display:flex;gap:0.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0.6rem;border:1px solid var(--border,#e5e7eb);border-radius:8px;margin-bottom:0.4rem;">
+          <div>
+            <strong>${displayName}</strong><br>
+            <small>${displayEmail}</small>
+          </div>
+          <div style="display:flex;gap:0.4rem;align-items:center;">
+            <select data-role-id="${p.id}" ${!isAdmin || isSelf ? 'disabled' : ''}>
+              <option value="vendedor" ${roleVal === 'vendedor' ? 'selected' : ''}>Vendedor</option>
+              <option value="admin" ${roleVal === 'admin' ? 'selected' : ''}>Administrador</option>
+            </select>
+            ${isAdmin && !isSelf
+              ? `<button type="button" class="btn btn-danger btn-sm" data-delete-profile="${p.id}">Quitar perfil</button>`
+              : '<small style="color:var(--text-muted);">Activo</small>'}
+          </div>
+        </div>
+      `;
+    }).join('') || '<p class="field-help">No hay perfiles registrados.</p>';
+  }
+
+  const userForm = el('user-form');
+  userForm?.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!window.isAdmin()) {
+      setUserMsg('Solo un administrador puede crear usuarios.', true);
+      return;
+    }
+    const btn = userForm.querySelector('button[type="submit"]');
+    const fd = new FormData(userForm);
+    const payload = {
+      name: String(fd.get('name') || '').trim(),
+      email: String(fd.get('email') || '').trim().toLowerCase(),
+      password: String(fd.get('password') || ''),
+      role: fd.get('role') === 'admin' ? 'admin' : 'vendedor'
+    };
+    if (!payload.name || !payload.email || payload.password.length < 8) {
+      setUserMsg('Completa nombre, correo y contraseña (mínimo 8 caracteres).', true);
+      return;
+    }
+    if (btn) btn.disabled = true;
+    setUserMsg('Creando usuario en Supabase...');
+    try {
+      const { data, error } = await client.functions.invoke('admin-create-user', {
+        body: payload
+      });
+      if (error || data?.error) {
+        throw new Error(data?.error || error?.message || 'No se pudo crear el perfil');
+      }
+      userForm.reset();
+      setUserMsg(`✅ Perfil creado para ${payload.email}.`);
+      await renderProfiles();
+    } catch (err) {
+      setUserMsg(`❌ ${err.message}`, true);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  });
+
+  el('user-list')?.addEventListener('change', async e => {
+    const sel = e.target.closest('select[data-role-id]');
+    if (!sel) return;
+    const id = sel.getAttribute('data-role-id');
+    const role = sel.value;
+    const { error } = await client.from('profiles').update({ role }).eq('id', id);
+    if (error) {
+      setUserMsg(`❌ ${error.message}`, true);
+      await renderProfiles();
+    } else {
+      setUserMsg('✅ Rol actualizado.');
+    }
+  });
+
+  el('user-list')?.addEventListener('click', async e => {
+    const btn = e.target.closest('button[data-delete-profile]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-delete-profile');
+    if (typeof window.miaConfirm === 'function') {
+      const ok = await window.miaConfirm('¿Quitar este perfil de public.profiles?', {
+        title: 'Quitar perfil',
+        acceptText: 'Quitar'
+      });
+      if (!ok) return;
+    }
+    const { error } = await client.from('profiles').delete().eq('id', id);
+    if (error) {
+      setUserMsg(`❌ ${error.message}`, true);
+    } else {
+      setUserMsg('✅ Perfil eliminado.');
+      await renderProfiles();
+    }
+  });
+
+  // ================= NAVEGACIÓN Y SESIÓN =================
   const originalSwitchTab = window.switchTab;
   window.switchTab = function(tab) {
     if (!account) { if (overlay) overlay.hidden = false; return; }
@@ -99,9 +238,15 @@
       message('No tienes permisos para abrir este módulo.', true);
       return;
     }
-    if (typeof originalSwitchTab === 'function')
-      return originalSwitchTab.apply(this, arguments);
+    const result = typeof originalSwitchTab === 'function'
+      ? originalSwitchTab.apply(this, arguments)
+      : undefined;
+    if (tab === 'seguridad') {
+      renderProfiles();
+    }
+    return result;
   };
+
   const originalEmitSale = window.emitSale;
   window.emitSale = function() {
     if (!account) { message('Inicia sesión para registrar ventas.', true); return; }
@@ -144,6 +289,7 @@
       window.miaWelcomeTimer = setTimeout(() => { welcome.hidden = true; }, 1750);
     }
   }
+
   function loadSession(user) {
     if (sessionBusy) {
       if (!user) return sessionBusy;
@@ -227,6 +373,7 @@
       message('No se pudo cerrar sesión en Supabase: ' + error.message, true);
     } finally { signingOut = false; }
   };
+
   window.confirmLogoutLocal = async function() {
     if (typeof window.miaConfirm === 'function') {
       if (!await window.miaConfirm('¿Deseas cerrar tu sesión de MÍA STORE?',
