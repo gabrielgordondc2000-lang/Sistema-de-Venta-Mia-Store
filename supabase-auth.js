@@ -9,6 +9,17 @@
  * seller   = Vendedor (compatibilidad)
  */
 
+(function () {/*
+ * MIA STORE 2.3
+ * Autenticación con Supabase Auth + Gestión de perfiles desde la web.
+ * Roles obtenidos exclusivamente de public.profiles.
+ *
+ * Roles:
+ * admin    = Administrador
+ * vendedor = Vendedor
+ * seller   = Vendedor (compatibilidad)
+ */
+
 (function () {
   'use strict';
   const cfg = window.MIA_SUPABASE_CONFIG || {};
@@ -43,6 +54,15 @@
     if (role === 'administrador') return 'admin';
     if (role === 'seller') return 'vendedor';
     return role;
+  }
+
+  function toDbRole(value) {
+    const role = String(value || '').trim().toLowerCase();
+    return role === 'admin' || role === 'administrador' ? 'admin' : 'seller';
+  }
+
+  function toUiRole(role) {
+    return normalizeRole(role) === 'admin' ? 'Administrador' : 'Vendedor';
   }
 
   window.isAdmin = () => account?.role === 'admin';
@@ -137,11 +157,12 @@
       const displayName = p.name || p.email || 'Usuario';
       const displayEmail = p.email || p.id;
       const roleVal = normalizeRole(p.role);
+      const roleLabel = toUiRole(p.role);
       const isSelf = p.id === account.id;
       return `
         <div class="addon-row" style="display:flex;gap:0.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0.6rem;border:1px solid var(--border,#e5e7eb);border-radius:8px;margin-bottom:0.4rem;">
           <div>
-            <strong>${displayName}</strong><br>
+            <strong>${displayName}</strong> <small style="color:var(--text-muted);">(${roleLabel})</small><br>
             <small>${displayEmail}</small>
           </div>
           <div style="display:flex;gap:0.4rem;align-items:center;">
@@ -171,7 +192,7 @@
       name: String(fd.get('name') || '').trim(),
       email: String(fd.get('email') || '').trim().toLowerCase(),
       password: String(fd.get('password') || ''),
-      role: fd.get('role') === 'admin' ? 'admin' : 'vendedor'
+      role: toDbRole(fd.get('role'))
     };
     if (!payload.name || !payload.email || payload.password.length < 8) {
       setUserMsg('Completa nombre, correo y contraseña (mínimo 8 caracteres).', true);
@@ -187,7 +208,7 @@
         throw new Error(data?.error || error?.message || 'No se pudo crear el perfil');
       }
       userForm.reset();
-      setUserMsg(`✅ Perfil creado para ${payload.email}.`);
+      setUserMsg(`✅ Perfil creado para ${payload.email} (${toUiRole(payload.role)}).`);
       await renderProfiles();
     } catch (err) {
       setUserMsg(`❌ ${err.message}`, true);
@@ -200,13 +221,14 @@
     const sel = e.target.closest('select[data-role-id]');
     if (!sel) return;
     const id = sel.getAttribute('data-role-id');
-    const role = sel.value;
+    const role = toDbRole(sel.value);
     const { error } = await client.from('profiles').update({ role }).eq('id', id);
     if (error) {
       setUserMsg(`❌ ${error.message}`, true);
       await renderProfiles();
     } else {
-      setUserMsg('✅ Rol actualizado.');
+      setUserMsg(`✅ Rol actualizado a ${toUiRole(role)}.`);
+      await renderProfiles();
     }
   });
 
@@ -406,64 +428,65 @@
   });
 
   (function () {
-  function ensureUserFormVisible() {
-    const section = document.getElementById('tab-seguridad');
-    const activeEl = document.getElementById('active-user');
-    const listEl = document.getElementById('user-list');
-    if (!section) return;
+    function ensureUserFormVisible() {
+      const section = document.getElementById('tab-seguridad');
+      const activeEl = document.getElementById('active-user');
+      const listEl = document.getElementById('user-list');
+      if (!section) return;
 
-    let form = document.getElementById('user-form');
-    if (!form) {
-      form = document.createElement('form');
-      form.id = 'user-form';
-      form.className = 'addon-form';
-      form.innerHTML = `
-        <label>Nombre visible
-          <input name="name" required maxlength="60" autocomplete="off" placeholder="Ej: Ana López">
-        </label>
-        <label>Correo electrónico
-          <input name="email" type="email" required autocomplete="off" placeholder="ana@tiendamias.com">
-        </label>
-        <label>Contraseña temporal (mínimo 8 caracteres)
-          <input name="password" type="password" minlength="8" required autocomplete="new-password">
-        </label>
-        <label>Perfil
-          <select name="role">
-            <option value="vendedor">Vendedor</option>
-            <option value="admin">Administrador</option>
-          </select>
-        </label>
-        <button type="submit" class="btn btn-primary">Crear usuario</button>
-      `;
-      const msg = document.createElement('div');
-      msg.id = 'user-form-msg';
-      msg.className = 'field-help';
-      msg.setAttribute('role', 'status');
-      msg.setAttribute('aria-live', 'polite');
+      let form = document.getElementById('user-form');
+      if (!form) {
+        form = document.createElement('form');
+        form.id = 'user-form';
+        form.className = 'addon-form';
+        form.innerHTML = `
+          <label>Nombre visible
+            <input name="name" required maxlength="60" autocomplete="off" placeholder="Ej: Ana López">
+          </label>
+          <label>Correo electrónico
+            <input name="email" type="email" required autocomplete="off" placeholder="ana@tiendamias.com">
+          </label>
+          <label>Contraseña temporal (mínimo 8 caracteres)
+            <input name="password" type="password" minlength="8" required autocomplete="new-password">
+          </label>
+          <label>Perfil
+            <select name="role">
+              <option value="vendedor">Vendedor</option>
+              <option value="admin">Administrador</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary">Crear usuario</button>
+        `;
+        const msg = document.createElement('div');
+        msg.id = 'user-form-msg';
+        msg.className = 'field-help';
+        msg.setAttribute('role', 'status');
+        msg.setAttribute('aria-live', 'polite');
 
-      if (activeEl && activeEl.parentNode) {
-        activeEl.insertAdjacentElement('afterend', form);
-        form.insertAdjacentElement('afterend', msg);
-      } else if (listEl && listEl.parentNode) {
-        listEl.parentNode.insertBefore(form, listEl);
-        listEl.parentNode.insertBefore(msg, listEl);
+        if (activeEl && activeEl.parentNode) {
+          activeEl.insertAdjacentElement('afterend', form);
+          form.insertAdjacentElement('afterend', msg);
+        } else if (listEl && listEl.parentNode) {
+          listEl.parentNode.insertBefore(form, listEl);
+          listEl.parentNode.insertBefore(msg, listEl);
+        }
       }
+
+      form.hidden = false;
+      form.style.display = '';
+      const isAdmin = typeof window.isAdmin === 'function' ? window.isAdmin() : false;
+      form.querySelectorAll('input, select, button').forEach(node => {
+        node.disabled = !isAdmin;
+      });
     }
 
-    form.hidden = false;
-    form.style.display = '';
-    const isAdmin = typeof window.isAdmin === 'function' ? window.isAdmin() : false;
-    form.querySelectorAll('input, select, button').forEach(el => {
-      el.disabled = !isAdmin;
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-tab="seguridad"]')) {
+        setTimeout(ensureUserFormVisible, 0);
+      }
     });
-  }
-
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-tab="seguridad"]')) {
-      setTimeout(ensureUserFormVisible, 0);
-    }
-  });
-  window.addEventListener('mia-local-session-active', () => setTimeout(ensureUserFormVisible, 0));
-  document.addEventListener('DOMContentLoaded', ensureUserFormVisible);
+    window.addEventListener('mia-local-session-active', () => setTimeout(ensureUserFormVisible, 0));
+    document.addEventListener('DOMContentLoaded', ensureUserFormVisible);
+  })();
 })();
-})();
+```[cite: 2]})();
