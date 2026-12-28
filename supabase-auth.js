@@ -401,7 +401,69 @@
   });
 
   loadSession().catch(error => {
-    console.error('[MIA STORE] Inicio:', error);
+    console.error('[MÍA STORE] Inicio:', error);
     lock(error.message);
   });
+
+  (function () {
+  function ensureUserFormVisible() {
+    const section = document.getElementById('tab-seguridad');
+    const activeEl = document.getElementById('active-user');
+    const listEl = document.getElementById('user-list');
+    if (!section) return;
+
+    let form = document.getElementById('user-form');
+    if (!form) {
+      form = document.createElement('form');
+      form.id = 'user-form';
+      form.className = 'addon-form';
+      form.innerHTML = `
+        <label>Nombre visible
+          <input name="name" required maxlength="60" autocomplete="off" placeholder="Ej: Ana López">
+        </label>
+        <label>Correo electrónico
+          <input name="email" type="email" required autocomplete="off" placeholder="ana@tiendamias.com">
+        </label>
+        <label>Contraseña temporal (mínimo 8 caracteres)
+          <input name="password" type="password" minlength="8" required autocomplete="new-password">
+        </label>
+        <label>Perfil
+          <select name="role">
+            <option value="vendedor">Vendedor</option>
+            <option value="admin">Administrador</option>
+          </select>
+        </label>
+        <button type="submit" class="btn btn-primary">Crear usuario</button>
+      `;
+      const msg = document.createElement('div');
+      msg.id = 'user-form-msg';
+      msg.className = 'field-help';
+      msg.setAttribute('role', 'status');
+      msg.setAttribute('aria-live', 'polite');
+
+      if (activeEl && activeEl.parentNode) {
+        activeEl.insertAdjacentElement('afterend', form);
+        form.insertAdjacentElement('afterend', msg);
+      } else if (listEl && listEl.parentNode) {
+        listEl.parentNode.insertBefore(form, listEl);
+        listEl.parentNode.insertBefore(msg, listEl);
+      }
+    }
+
+    form.hidden = false;
+    form.style.display = '';
+    const isAdmin = typeof window.isAdmin === 'function' ? window.isAdmin() : false;
+    form.querySelectorAll('input, select, button').forEach(el => {
+      el.disabled = !isAdmin;
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-tab="seguridad"]')) {
+      setTimeout(ensureUserFormVisible, 0);
+    }
+  });
+  window.addEventListener('mia-local-session-active', () => setTimeout(ensureUserFormVisible, 0));
+  document.addEventListener('DOMContentLoaded', ensureUserFormVisible);
+})();
 })();
