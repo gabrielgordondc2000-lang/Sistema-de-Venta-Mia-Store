@@ -45,10 +45,10 @@
     return role;
   }
 
-  function toDbRole(value) {
-    const role = String(value || '').trim().toLowerCase();
-    return role === 'admin' || role === 'administrador' ? 'admin' : 'seller';
-  }
+ function toDbRole(value) {
+  const role = String(value || '').trim().toLowerCase();
+  return role === 'admin' || role === 'administrador' ? 'admin' : 'vendedor';
+}
 
   function toUiRole(role) {
     return normalizeRole(role) === 'admin' ? 'Administrador' : 'Vendedor';
