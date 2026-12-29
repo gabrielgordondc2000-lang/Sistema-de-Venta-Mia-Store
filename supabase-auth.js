@@ -132,7 +132,8 @@
       .from('profiles')
       .select('id, name, role, created_at')
       .order('created_at', { ascending: false });
-
+// ✅ Mostrar ID en lugar de email
+     const displayEmail = p.id;  // ✅ Correcto
     if (error) {
       listEl.innerHTML = `<p class="field-help" style="color:var(--danger,#dc2626);">${error.message}</p>`;
       return;
@@ -215,8 +216,32 @@ if (data?.error) {
 }
 
   userForm.reset();
-  setUserMsg(`✅ Perfil creado para ${payload.email} (${toUiRole(payload.role)}).`);
-  await renderProfiles();
+
+// 🎉 Mostrar mensaje destacado
+const mensajeExito = document.createElement('div');
+mensajeExito.style.cssText = `
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;
+  z-index: 9999;
+`;
+mensajeExito.innerHTML = `
+  <div style="background: white; padding: 2.5rem; border-radius: 12px; max-width: 450px; 
+              text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.2);">
+    <div style="font-size: 3rem; margin-bottom: 1rem;">✅</div>
+    <h3 style="margin: 0 0 0.5rem 0; font-size: 1.3rem; color: #16a34a;">Usuario Creado Exitosamente</h3>
+    <p style="color: #4b5563; margin-bottom: 1.5rem;">Se creó el perfil para:<br><strong>${payload.email}</strong><br>(${toUiRole(payload.role)})</p>
+    <button id="cerrar-exito" style="background: #16a34a; color: white; border: none; padding: 0.6rem 1.5rem; border-radius: 6px; font-size: 1rem; cursor: pointer;">Aceptar</button>
+  </div>
+`;
+document.body.appendChild(mensajeExito);
+
+document.getElementById('cerrar-exito').addEventListener('click', () => {
+  mensajeExito.remove();
+});
+
+setUserMsg(`✅ Perfil creado para ${payload.email} (${toUiRole(payload.role)}).`);
+await renderProfiles();
+
 } catch (err) {
   if (err.message.includes('A user with this email address has already been registered')) {
     setUserMsg(`❌ El correo ${payload.email} YA se encuentra registrado. Usa otro correo.`, true);
