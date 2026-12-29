@@ -190,18 +190,22 @@
     if (btn) btn.disabled = true;
     setUserMsg('Creando usuario en Supabase...');
     try {
-      const { data, error } = await client.functions.invoke('admin-create-user', {
-        body: payload
-      });
-      if (error || data?.error) {
-        throw new Error(data?.error || error?.message || 'No se pudo crear el perfil');
-      }
-      userForm.reset();
-      setUserMsg(`✅ Perfil creado para ${payload.email} (${toUiRole(payload.role)}).`);
-      await renderProfiles();
-    } catch (err) {
-      setUserMsg(`❌ ${err.message}`, true);
-    } finally {
+  const { data, error } = await client.functions.invoke('admin-create-user', {
+    body: payload
+  });
+  if (error || data?.error) {
+    throw new Error(data?.error || error?.message || 'No se pudo crear el perfil');
+  }
+  userForm.reset();
+  setUserMsg(`✅ Perfil creado para ${payload.email} (${toUiRole(payload.role)}).`);
+  await renderProfiles();
+} catch (err) {
+  if (err.message.includes('A user with this email address has already been registered')) {
+    setUserMsg(`❌ El correo ${payload.email} YA se encuentra registrado. Usa otro correo.`, true);
+  } else {
+    setUserMsg(`❌ ${err.message}`, true);
+  }
+} finally {
       if (btn) btn.disabled = false;
     }
   });
