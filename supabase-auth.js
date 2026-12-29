@@ -1,4 +1,4 @@
-x/*
+/*
  * MIA STORE 2.3
  * Autenticación con Supabase Auth + Gestión de perfiles desde la web.
  * Roles obtenidos exclusivamente de public.profiles.
@@ -86,7 +86,7 @@ x/*
     account = null;
     lastActivatedUser = null;
     window.miaActiveProfile = null;
-    if (overlay) overlay.hidden = false;
+    if (overlay) { overlay.hidden = false; overlay.style.display = ''; }
     document.body.classList.add('login-locked');
     setView('login');
     render();
@@ -297,8 +297,9 @@ window.switchTab = function(tab) {
   };
 
   async function readProfile(user) {
+    message('Credenciales aceptadas. Consultando perfil en Supabase...');
     const { data, error } = await client.from('profiles')
-      .select('id, role').eq('id', user.id).maybeSingle();
+      .select('id, role').eq('id', user.id).maybeSingle().abortSignal(AbortSignal.timeout(12000));
     if (error) throw new Error('No se pudo consultar profiles. Revisa la política RLS: ' + error.message);
     if (!data) throw new Error('No existe un perfil para este usuario. Verifica profiles.id y Authentication Users.');
     const role = normalizeRole(data.role);
@@ -313,8 +314,9 @@ window.switchTab = function(tab) {
     const alreadyActive = lastActivatedUser === profile.id && account?.role === profile.role;
     account = profile;
     window.miaActiveProfile = { id: profile.id, role: profile.role };
-    if (overlay) overlay.hidden = true;
+    if (overlay) { overlay.hidden = true; overlay.style.display = 'none'; }
     document.body.classList.remove('login-locked');
+    message('Acceso correcto.');
     render();
     if (alreadyActive) return;
     lastActivatedUser = profile.id;
@@ -368,7 +370,7 @@ window.switchTab = function(tab) {
         throw error;
       }
       if (!data?.user) throw new Error('Supabase no devolvió un usuario autenticado.');
-      await loadSession(data.user);
+      await Promise.race([loadSession(data.user), new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de espera agotado al cargar el perfil. Revisa profiles y sus políticas RLS.')), 15000))]);
     } catch (error) {
       console.error('[MIA STORE] Error de acceso:', error);
       message(error.message || 'No se pudo iniciar sesión.', true);
