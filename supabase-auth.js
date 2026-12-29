@@ -9,17 +9,6 @@
  * seller   = Vendedor (compatibilidad)
  */
 
-(function () {/*
- * MIA STORE 2.3
- * Autenticación con Supabase Auth + Gestión de perfiles desde la web.
- * Roles obtenidos exclusivamente de public.profiles.
- *
- * Roles:
- * admin    = Administrador
- * vendedor = Vendedor
- * seller   = Vendedor (compatibilidad)
- */
-
 (function () {
   'use strict';
   const cfg = window.MIA_SUPABASE_CONFIG || {};
@@ -332,7 +321,7 @@
     if (loginBusy) return;
     const button = loginForm.querySelector('button[type="submit"]');
     const values = new FormData(loginForm);
-    const email = String(values.get('email') || '').trim();
+    const email = String(values.get('email') || '').trim().toLowerCase();
     const password = String(values.get('password') || '');
     if (!email || !password) { message('Ingresa tu correo y contraseña.', true); return; }
     loginBusy = true;
@@ -371,7 +360,7 @@
   recoveryForm?.addEventListener('submit', async event => {
     event.preventDefault();
     const button = recoveryForm.querySelector('button[type="submit"]');
-    const email = String(new FormData(recoveryForm).get('email') || '').trim();
+    const email = String(new FormData(recoveryForm).get('email') || '').trim().toLowerCase();
     if (!email) { message('Ingresa tu correo electrónico.', true); return; }
     if (button) button.disabled = true;
     try {
@@ -404,7 +393,7 @@
     await window.logoutLocal();
   };
 
-  client.auth.onAuthStateChange((event, session) => {
+client.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {
       ++generation;
       lock();
@@ -420,12 +409,15 @@
         });
       }, 0);
     }
-  });
+});
 
+
+setTimeout(() => {
   loadSession().catch(error => {
     console.error('[MÍA STORE] Inicio:', error);
     lock(error.message);
   });
+}, 100);
 
   (function () {
     function ensureUserFormVisible() {
@@ -489,4 +481,3 @@
     document.addEventListener('DOMContentLoaded', ensureUserFormVisible);
   })();
 })();
-```[cite: 2]})();
