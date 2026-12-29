@@ -130,7 +130,7 @@
 
     const { data: profiles, error } = await client
       .from('profiles')
-      .select('id, email, name, role, created_at')
+      .select('id, name, role, created_at')
       .order('created_at', { ascending: false });
 
     if (error) {
@@ -144,7 +144,7 @@
 
     listEl.innerHTML = (profiles || []).map(p => {
       const displayName = p.name || p.email || 'Usuario';
-      const displayEmail = p.email || p.id;
+      const displayEmail = p.id;
       const roleVal = normalizeRole(p.role);
       const roleLabel = toUiRole(p.role);
       const isSelf = p.id === account.id;
@@ -190,12 +190,30 @@
     if (btn) btn.disabled = true;
     setUserMsg('Creando usuario en Supabase...');
     try {
-  const { data, error } = await client.functions.invoke('admin-create-user', {
-    body: payload
-  });
-  if (error || data?.error) {
-    throw new Error(data?.error || error?.message || 'No se pudo crear el perfil');
+ const { data, error } = await client.functions.invoke('admin-create-user', {
+  body: payload
+});
+
+if (error) {
+  let mensajeError = 'No se pudo crear el perfil';
+  
+  // Leemos el cuerpo de la respuesta de error
+  if (error.context?.body) {
+    try {
+      const cuerpo = JSON.parse(error.context.body);
+      mensajeError = cuerpo.error || cuerpo.message || error.message;
+    } catch {
+      mensajeError = error.message;
+    }
   }
+  
+  throw new Error(mensajeError);
+}
+
+if (data?.error) {
+  throw new Error(data.error);
+}
+
   userForm.reset();
   setUserMsg(`✅ Perfil creado para ${payload.email} (${toUiRole(payload.role)}).`);
   await renderProfiles();
