@@ -1,4 +1,4 @@
-/*
+x/*
  * MIA STORE 2.3
  * Autenticación con Supabase Auth + Gestión de perfiles desde la web.
  * Roles obtenidos exclusivamente de public.profiles.
@@ -112,63 +112,53 @@
   window.MiaSupabase = client;
 
   // ================= GESTIÓN DE USUARIOS EN #tab-seguridad =================
-  async function renderProfiles() {
-    const listEl = el('user-list');
-    const userForm = el('user-form');
-    if (!account) return;
-
-    const isAdmin = window.isAdmin();
-    if (userForm) {
-      userForm.hidden = false; // siempre visible en la pestaña Usuarios
-      userForm.querySelectorAll('input, select, button').forEach(node => {
-        node.disabled = !isAdmin;
-      });
-    }
-
-    if (!listEl) return;
-    listEl.innerHTML = '<p class="field-help">Cargando perfiles...</p>';
-
-    const { data: profiles, error } = await client
-      .from('profiles')
-      .select('id, name, role, created_at')
-      .order('created_at', { ascending: false });
-// ✅ Mostrar ID en lugar de email
-     const displayEmail = p.id;  // ✅ Correcto
-    if (error) {
-      listEl.innerHTML = `<p class="field-help" style="color:var(--danger,#dc2626);">${error.message}</p>`;
-      return;
-    }
-
-    if (!isAdmin) {
-      setUserMsg('Solo un administrador puede crear o editar perfiles.', true);
-    }
-
-    listEl.innerHTML = (profiles || []).map(p => {
-      const displayName = p.name || p.email || 'Usuario';
-      const displayEmail = p.id;
-      const roleVal = normalizeRole(p.role);
-      const roleLabel = toUiRole(p.role);
-      const isSelf = p.id === account.id;
-      return `
-        <div class="addon-row" style="display:flex;gap:0.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0.6rem;border:1px solid var(--border,#e5e7eb);border-radius:8px;margin-bottom:0.4rem;">
-          <div>
-            <strong>${displayName}</strong> <small style="color:var(--text-muted);">(${roleLabel})</small><br>
-            <small>${displayEmail}</small>
-          </div>
-          <div style="display:flex;gap:0.4rem;align-items:center;">
-            <select data-role-id="${p.id}" ${!isAdmin || isSelf ? 'disabled' : ''}>
-              <option value="vendedor" ${roleVal === 'vendedor' ? 'selected' : ''}>Vendedor</option>
-              <option value="admin" ${roleVal === 'admin' ? 'selected' : ''}>Administrador</option>
-            </select>
-            ${isAdmin && !isSelf
-              ? `<button type="button" class="btn btn-danger btn-sm" data-delete-profile="${p.id}">Quitar perfil</button>`
-              : '<small style="color:var(--text-muted);">Activo</small>'}
-          </div>
-        </div>
-      `;
-    }).join('') || '<p class="field-help">No hay perfiles registrados.</p>';
-  }
-
+    function escapeHtml(value) {
+     return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+   }
+   async function adminRequest(action, payload = {}) {
+     const { data, error } = await client.functions.invoke('admin-manage-users', {
+       body: { action, ...payload }
+     });
+     if (error) {
+       let detail = error.message;
+       try { const body = await error.context?.json(); detail = body?.error || detail; } catch (_) {}
+       throw new Error(detail);
+     }
+     if (data?.error) throw new Error(data.error);
+     return data;
+   }
+   async function renderProfiles() {
+     const listEl = el('user-list');
+     if (!listEl) return;
+     if (!account || !window.isAdmin()) {
+       listEl.textContent = 'Solo un administrador puede consultar usuarios.';
+       return;
+     }
+     listEl.textContent = 'Cargando usuarios de Supabase...';
+     try {
+       const response = await adminRequest('list');
+       const users = response.users || [];
+       if (!users.length) { listEl.textContent = 'No hay usuarios registrados.'; return; }
+       listEl.innerHTML = users.map(u => {
+         const self = u.id === account.id;
+         const role = normalizeRole(u.role);
+         return `<div class="addon-row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border-bottom:1px solid #ddd">
+           <div style="flex:1;min-width:200px"><strong>${escapeHtml(u.name || 'Sin nombre')}</strong><br>
+           <small>${escapeHtml(u.email || 'Sin correo')} · ${escapeHtml(u.id)}</small></div>
+           <label>Nombre <input data-name-id="${u.id}" maxlength="60" value="${escapeHtml(u.name || '')}" ${self ? '' : ''}></label>
+           <label>Perfil <select data-role-id="${u.id}" ${self ? 'disabled' : ''}>
+             <option value="vendedor" ${role === 'vendedor' ? 'selected' : ''}>Vendedor</option>
+             <option value="admin" ${role === 'admin' ? 'selected' : ''}>Administrador</option>
+           </select></label>
+           <button type="button" class="btn btn-primary btn-sm" data-save-user="${u.id}">Guardar</button>
+           ${self ? '<small>Tu cuenta</small>' : `<button type="button" class="btn btn-danger btn-sm" data-delete-user="${u.id}">Eliminar</button>`}
+         </div>`;
+       }).join('');
+     } catch (error) {
+       listEl.textContent = 'Error al cargar usuarios: ' + error.message;
+       setUserMsg('No se pudo consultar Authentication. Revisa la función admin-manage-users.', true);
+     }
+   }
   const userForm = el('user-form');
   userForm?.addEventListener('submit', async e => {
     e.preventDefault();
@@ -253,57 +243,51 @@ await renderProfiles();
     }
   });
 
-  el('user-list')?.addEventListener('change', async e => {
-    const sel = e.target.closest('select[data-role-id]');
-    if (!sel) return;
-    const id = sel.getAttribute('data-role-id');
-    const role = toDbRole(sel.value);
-    const { error } = await client.from('profiles').update({ role }).eq('id', id);
-    if (error) {
-      setUserMsg(`❌ ${error.message}`, true);
-      await renderProfiles();
-    } else {
-      setUserMsg(`✅ Rol actualizado a ${toUiRole(role)}.`);
-      await renderProfiles();
-    }
-  });
-
-  el('user-list')?.addEventListener('click', async e => {
-    const btn = e.target.closest('button[data-delete-profile]');
-    if (!btn) return;
-    const id = btn.getAttribute('data-delete-profile');
-    if (typeof window.miaConfirm === 'function') {
-      const ok = await window.miaConfirm('¿Quitar este perfil de public.profiles?', {
-        title: 'Quitar perfil',
-        acceptText: 'Quitar'
-      });
-      if (!ok) return;
-    }
-    const { error } = await client.from('profiles').delete().eq('id', id);
-    if (error) {
-      setUserMsg(`❌ ${error.message}`, true);
-    } else {
-      setUserMsg('✅ Perfil eliminado.');
-      await renderProfiles();
-    }
-  });
-
+      el('user-list')?.addEventListener('click', async e => {
+      const save = e.target.closest('[data-save-user]');
+      const remove = e.target.closest('[data-delete-user]');
+      if (!save && !remove) return;
+      if (!window.isAdmin()) { setUserMsg('Acceso denegado.', true); return; }
+      const id = (save || remove).dataset.saveUser || remove?.dataset.deleteUser;
+      const button = save || remove;
+      if (remove) {
+        const ok = typeof window.miaConfirm === 'function'
+          ? await window.miaConfirm('¿Eliminar definitivamente este usuario de Authentication y profiles?', {title:'Eliminar usuario',acceptText:'Eliminar'})
+          : window.confirm('¿Eliminar definitivamente este usuario?');
+        if (!ok) return;
+      }
+      button.disabled = true;
+      try {
+        if (save) {
+          const name = el('user-list').querySelector(`[data-name-id="${id}"]`).value.trim();
+          const role = el('user-list').querySelector(`[data-role-id="${id}"]`).value;
+          if (!name) throw new Error('Ingresa un nombre.');
+          await adminRequest('update', { id, name, role });
+          setUserMsg('Usuario actualizado correctamente.');
+        } else {
+          await adminRequest('delete', { id });
+          setUserMsg('Usuario eliminado de Authentication y profiles.');
+        }
+        await renderProfiles();
+      } catch (error) { setUserMsg('Error: ' + error.message, true); }
+      finally { button.disabled = false; }
+    });
   // ================= NAVEGACIÓN Y SESIÓN =================
   const originalSwitchTab = window.switchTab;
-  window.switchTab = function(tab) {
-    if (!account) { if (overlay) overlay.hidden = false; return; }
-    if (['seguridad','respaldo','config'].includes(tab) && !window.isAdmin()) {
-      message('No tienes permisos para abrir este módulo.', true);
-      return;
-    }
-    const result = typeof originalSwitchTab === 'function'
-      ? originalSwitchTab.apply(this, arguments)
-      : undefined;
-    if (tab === 'seguridad') {
-      renderProfiles();
-    }
-    return result;
-  };
+window.switchTab = function(tab) {
+  if (!account) { if (overlay) overlay.hidden = false; return; }
+  if (['seguridad','respaldo','config'].includes(tab) && !window.isAdmin()) {
+    message('No tienes permisos para abrir este módulo.', true);
+    return;
+  }
+  const result = typeof originalSwitchTab === 'function'
+    ? originalSwitchTab.apply(this, arguments)
+    : undefined;
+  if (tab === 'seguridad') {
+    renderProfiles(); // ✅ CARGA LA LISTA AQUÍ
+  }
+  return result;
+};
 
   const originalEmitSale = window.emitSale;
   window.emitSale = function() {
