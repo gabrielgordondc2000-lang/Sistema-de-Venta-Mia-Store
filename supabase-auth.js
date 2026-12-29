@@ -86,7 +86,7 @@
     account = null;
     lastActivatedUser = null;
     window.miaActiveProfile = null;
-    if (overlay) { overlay.hidden = false; overlay.style.display = ''; }
+    if (overlay) { overlay.style.removeProperty('display'); overlay.hidden = false; }
     document.body.classList.add('login-locked');
     setView('login');
     render();
@@ -112,53 +112,69 @@
   window.MiaSupabase = client;
 
   // ================= GESTIÓN DE USUARIOS EN #tab-seguridad =================
-    function escapeHtml(value) {
-     return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-   }
-   async function adminRequest(action, payload = {}) {
-     const { data, error } = await client.functions.invoke('admin-manage-users', {
-       body: { action, ...payload }
-     });
-     if (error) {
-       let detail = error.message;
-       try { const body = await error.context?.json(); detail = body?.error || detail; } catch (_) {}
-       throw new Error(detail);
-     }
-     if (data?.error) throw new Error(data.error);
-     return data;
-   }
-   async function renderProfiles() {
-     const listEl = el('user-list');
-     if (!listEl) return;
-     if (!account || !window.isAdmin()) {
-       listEl.textContent = 'Solo un administrador puede consultar usuarios.';
-       return;
-     }
-     listEl.textContent = 'Cargando usuarios de Supabase...';
-     try {
-       const response = await adminRequest('list');
-       const users = response.users || [];
-       if (!users.length) { listEl.textContent = 'No hay usuarios registrados.'; return; }
-       listEl.innerHTML = users.map(u => {
-         const self = u.id === account.id;
-         const role = normalizeRole(u.role);
-         return `<div class="addon-row" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border-bottom:1px solid #ddd">
-           <div style="flex:1;min-width:200px"><strong>${escapeHtml(u.name || 'Sin nombre')}</strong><br>
-           <small>${escapeHtml(u.email || 'Sin correo')} · ${escapeHtml(u.id)}</small></div>
-           <label>Nombre <input data-name-id="${u.id}" maxlength="60" value="${escapeHtml(u.name || '')}" ${self ? '' : ''}></label>
-           <label>Perfil <select data-role-id="${u.id}" ${self ? 'disabled' : ''}>
-             <option value="vendedor" ${role === 'vendedor' ? 'selected' : ''}>Vendedor</option>
-             <option value="admin" ${role === 'admin' ? 'selected' : ''}>Administrador</option>
-           </select></label>
-           <button type="button" class="btn btn-primary btn-sm" data-save-user="${u.id}">Guardar</button>
-           ${self ? '<small>Tu cuenta</small>' : `<button type="button" class="btn btn-danger btn-sm" data-delete-user="${u.id}">Eliminar</button>`}
-         </div>`;
-       }).join('');
-     } catch (error) {
-       listEl.textContent = 'Error al cargar usuarios: ' + error.message;
-       setUserMsg('No se pudo consultar Authentication. Revisa la función admin-manage-users.', true);
-     }
-   }
+ async function renderProfiles() {
+  const listEl = el('user-list');
+  const userForm = el('user-form');
+  if (!account) {
+    if (listEl) listEl.innerHTML = '<p class="field-help">Inicia sesión para ver usuarios.</p>';
+    return;
+  }
+
+  const isAdmin = window.isAdmin();
+  if (userForm) {
+    userForm.hidden = false;
+    userForm.querySelectorAll('input, select, button').forEach(node => {
+      node.disabled = !isAdmin;
+    });
+  }
+
+  if (!listEl) return;
+  listEl.innerHTML = '<p class="field-help">Cargando perfiles...</p>';
+
+  // ✅ CONSULTA CORRECTA — SIN email
+  const { data: profiles, error } = await client
+    .from('profiles')
+    .select('id, name, role, created_at')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('Error leyendo perfiles:', error);
+    listEl.innerHTML = `<p class="field-help" style="color:var(--danger,#dc2626);">❌ ${error.message}</p>`;
+    return;
+  }
+
+  if (!isAdmin) {
+    setUserMsg('Solo un administrador puede ver la lista completa.', true);
+  }
+
+  // ✅ Mostrar lista
+  listEl.innerHTML = (profiles || []).length === 0
+    ? '<p class="field-help">No hay perfiles registrados.</p>'
+    : (profiles || []).map(p => {
+        const displayName = p.name || 'Usuario sin nombre';
+        const roleVal = normalizeRole(p.role);
+        const roleLabel = toUiRole(p.role);
+        const isSelf = p.id === account.id;
+        return `
+          <div class="addon-row" style="display:flex;gap:0.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0.6rem;border:1px solid var(--border,#e5e7eb);border-radius:8px;margin-bottom:0.4rem;">
+            <div>
+              <strong>${displayName}</strong><br>
+              <small style="color:var(--text-muted);">ID: ${p.id}</small>
+            </div>
+            <div style="display:flex;gap:0.4rem;align-items:center;">
+              <select data-role-id="${p.id}" ${!isAdmin || isSelf ? 'disabled' : ''}>
+                <option value="vendedor" ${roleVal === 'vendedor' ? 'selected' : ''}>Vendedor</option>
+                <option value="admin" ${roleVal === 'admin' ? 'selected' : ''}>Administrador</option>
+              </select>
+              ${isAdmin && !isSelf
+                ? `<button type="button" class="btn btn-danger btn-sm" data-delete-profile="${p.id}">Eliminar</button>`
+                : '<small style="color:var(--text-muted);">Tu cuenta</small>'}
+            </div>
+          </div>
+        `;
+      }).join('');
+}
+
   const userForm = el('user-form');
   userForm?.addEventListener('submit', async e => {
     e.preventDefault();
@@ -243,39 +259,45 @@ await renderProfiles();
     }
   });
 
-      el('user-list')?.addEventListener('click', async e => {
-      const save = e.target.closest('[data-save-user]');
-      const remove = e.target.closest('[data-delete-user]');
-      if (!save && !remove) return;
-      if (!window.isAdmin()) { setUserMsg('Acceso denegado.', true); return; }
-      const id = (save || remove).dataset.saveUser || remove?.dataset.deleteUser;
-      const button = save || remove;
-      if (remove) {
-        const ok = typeof window.miaConfirm === 'function'
-          ? await window.miaConfirm('¿Eliminar definitivamente este usuario de Authentication y profiles?', {title:'Eliminar usuario',acceptText:'Eliminar'})
-          : window.confirm('¿Eliminar definitivamente este usuario?');
-        if (!ok) return;
-      }
-      button.disabled = true;
-      try {
-        if (save) {
-          const name = el('user-list').querySelector(`[data-name-id="${id}"]`).value.trim();
-          const role = el('user-list').querySelector(`[data-role-id="${id}"]`).value;
-          if (!name) throw new Error('Ingresa un nombre.');
-          await adminRequest('update', { id, name, role });
-          setUserMsg('Usuario actualizado correctamente.');
-        } else {
-          await adminRequest('delete', { id });
-          setUserMsg('Usuario eliminado de Authentication y profiles.');
-        }
-        await renderProfiles();
-      } catch (error) { setUserMsg('Error: ' + error.message, true); }
-      finally { button.disabled = false; }
-    });
+  el('user-list')?.addEventListener('change', async e => {
+    const sel = e.target.closest('select[data-role-id]');
+    if (!sel) return;
+    const id = sel.getAttribute('data-role-id');
+    const role = toDbRole(sel.value);
+    const { error } = await client.from('profiles').update({ role }).eq('id', id);
+    if (error) {
+      setUserMsg(`❌ ${error.message}`, true);
+      await renderProfiles();
+    } else {
+      setUserMsg(`✅ Rol actualizado a ${toUiRole(role)}.`);
+      await renderProfiles();
+    }
+  });
+
+  el('user-list')?.addEventListener('click', async e => {
+    const btn = e.target.closest('button[data-delete-profile]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-delete-profile');
+    if (typeof window.miaConfirm === 'function') {
+      const ok = await window.miaConfirm('¿Quitar este perfil de public.profiles?', {
+        title: 'Quitar perfil',
+        acceptText: 'Quitar'
+      });
+      if (!ok) return;
+    }
+    const { error } = await client.from('profiles').delete().eq('id', id);
+    if (error) {
+      setUserMsg(`❌ ${error.message}`, true);
+    } else {
+      setUserMsg('✅ Perfil eliminado.');
+      await renderProfiles();
+    }
+  });
+
   // ================= NAVEGACIÓN Y SESIÓN =================
   const originalSwitchTab = window.switchTab;
 window.switchTab = function(tab) {
-  if (!account) { if (overlay) overlay.hidden = false; return; }
+  if (!account) { if (overlay) { overlay.style.removeProperty('display'); overlay.hidden = false; } return; }
   if (['seguridad','respaldo','config'].includes(tab) && !window.isAdmin()) {
     message('No tienes permisos para abrir este módulo.', true);
     return;
@@ -297,9 +319,8 @@ window.switchTab = function(tab) {
   };
 
   async function readProfile(user) {
-    message('Credenciales aceptadas. Consultando perfil en Supabase...');
     const { data, error } = await client.from('profiles')
-      .select('id, role').eq('id', user.id).maybeSingle().abortSignal(AbortSignal.timeout(12000));
+      .select('id, role').eq('id', user.id).maybeSingle();
     if (error) throw new Error('No se pudo consultar profiles. Revisa la política RLS: ' + error.message);
     if (!data) throw new Error('No existe un perfil para este usuario. Verifica profiles.id y Authentication Users.');
     const role = normalizeRole(data.role);
@@ -314,9 +335,8 @@ window.switchTab = function(tab) {
     const alreadyActive = lastActivatedUser === profile.id && account?.role === profile.role;
     account = profile;
     window.miaActiveProfile = { id: profile.id, role: profile.role };
-    if (overlay) { overlay.hidden = true; overlay.style.display = 'none'; }
+    if (overlay) { overlay.hidden = true; overlay.style.setProperty('display', 'none', 'important'); }
     document.body.classList.remove('login-locked');
-    message('Acceso correcto.');
     render();
     if (alreadyActive) return;
     lastActivatedUser = profile.id;
@@ -334,19 +354,16 @@ window.switchTab = function(tab) {
     }
   }
 
-  function loadSession(user) {
-    if (sessionBusy) {
-      if (!user) return sessionBusy;
-      return sessionBusy.then(() => account?.id === user.id ? undefined : loadSession(user));
+  // Una sola activación por sesión. No encadenar llamadas de inicio anteriores.
+  async function loadSession(user, token = generation) {
+    if (!user) {
+      const { data, error } = await client.auth.getSession();
+      if (error) throw error;
+      user = data.session?.user;
     }
-    const token = generation;
-    sessionBusy = (async () => {
-      const authenticated = user || (await client.auth.getUser()).data?.user;
-      if (token !== generation || signingOut) return;
-      if (!authenticated) { lock(); return; }
-      await activateSession(authenticated, token);
-    })().finally(() => { sessionBusy = null; });
-    return sessionBusy;
+    if (token !== generation || signingOut || loginBusy && !user) return;
+    if (!user) { lock(); return; }
+    await activateSession(user, token);
   }
 
   loginForm?.addEventListener('submit', async event => {
@@ -358,6 +375,7 @@ window.switchTab = function(tab) {
     const password = String(values.get('password') || '');
     if (!email || !password) { message('Ingresa tu correo y contraseña.', true); return; }
     loginBusy = true;
+    const loginToken = ++generation; // invalida consultas iniciales pendientes
     if (button) button.disabled = true;
     message('Validando credenciales...');
     try {
@@ -370,7 +388,8 @@ window.switchTab = function(tab) {
         throw error;
       }
       if (!data?.user) throw new Error('Supabase no devolvió un usuario autenticado.');
-      await Promise.race([loadSession(data.user), new Promise((_, reject) => setTimeout(() => reject(new Error('Tiempo de espera agotado al cargar el perfil. Revisa profiles y sus políticas RLS.')), 15000))]);
+      message('Credenciales correctas. Cargando perfil...');
+      await Promise.race([loadSession(data.user, loginToken), new Promise((_, reject) => setTimeout(() => reject(new Error('La consulta del perfil excedió 15 segundos. Revisa profiles y RLS.')), 15000))]);
     } catch (error) {
       console.error('[MIA STORE] Error de acceso:', error);
       message(error.message || 'No se pudo iniciar sesión.', true);
@@ -427,31 +446,22 @@ window.switchTab = function(tab) {
   };
 
 client.auth.onAuthStateChange((event, session) => {
+    // El callback no realiza consultas async a Supabase: evita bloqueos del SDK.
     if (event === 'SIGNED_OUT') {
       ++generation;
       lock();
       return;
     }
-    if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
-      if (loginBusy || signingOut || sessionBusy) return;
+    if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'USER_UPDATED') && !loginBusy && !signingOut && session?.user) {
+      const token = generation;
       setTimeout(() => {
-        if (loginBusy || signingOut || sessionBusy) return;
-        loadSession(session?.user).catch(error => {
-          console.error('[MIA STORE] Sesión:', error);
-          lock(error.message);
-        });
+        if (loginBusy || signingOut || token !== generation || account?.id === session.user.id) return;
+        loadSession(session.user, token).catch(error => { console.error('[MIA STORE] Sesión:', error); message(error.message, true); });
       }, 0);
     }
-});
-
-
-setTimeout(() => {
-  loadSession().catch(error => {
-    console.error('[MÍA STORE] Inicio:', error);
-    lock(error.message);
   });
-}, 100);
-
+  // El evento INITIAL_SESSION restaura sesiones existentes; no iniciar una
+  // segunda consulta que pueda competir con el envío del formulario.
   (function () {
     function ensureUserFormVisible() {
       const section = document.getElementById('tab-seguridad');
