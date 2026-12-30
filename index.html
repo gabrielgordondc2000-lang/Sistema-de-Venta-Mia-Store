@@ -722,6 +722,38 @@
   </div>
 </div>
 
+<!-- MODAL EDITAR USUARIO (CORREO, CONTRASEÑA Y PERFIL) -->
+<div id="edit-user-modal" class="modal-overlay no-print" aria-hidden="true">
+  <div class="modal" style="max-width:460px;">
+    <div class="window-title" style="margin-bottom:0.85rem;">
+      <h2>Editar usuario</h2>
+      <button type="button" class="btn btn-outline btn-sm" onclick="closeModal('edit-user-modal')">Cerrar</button>
+    </div>
+    <form id="edit-user-form" class="addon-form">
+      <input type="hidden" name="id">
+      <label>Nombre visible
+        <input name="name" required maxlength="60" autocomplete="off">
+      </label>
+      <label>Correo electrónico
+        <input name="email" type="email" required autocomplete="off" placeholder="usuario@dominio.com">
+      </label>
+      <label>Nueva contraseña (opcional, mín. 8 caracteres)
+        <input name="password" type="password" minlength="8" autocomplete="new-password" placeholder="Dejar vacío para mantener">
+      </label>
+      <label>Perfil
+        <select name="role">
+          <option value="vendedor">Vendedor</option>
+          <option value="admin">Administrador</option>
+        </select>
+      </label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('edit-user-modal')">Cancelar</button>
+        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- MODAL COMPROBANTE -->
 <div id="label-modal" class="modal-overlay">
   <div class="modal label-modal-box"><h2 class="no-print">Etiqueta para producto</h2>
@@ -956,7 +988,6 @@
   window.addEventListener('load',positionMiaSidebar);
   window.addEventListener('resize',positionMiaSidebar);
   window.addEventListener('scroll',positionMiaSidebar,{passive:true});
-  // Cierra el panel inmediatamente al elegir una sección; vuelve a abrirse al entrar en la pestaña.
   function bindMiaSidebar(){
     var menu=document.querySelector('nav.desktop-nav');
     if(!menu || menu.dataset.quickCloseBound==='1') return;
