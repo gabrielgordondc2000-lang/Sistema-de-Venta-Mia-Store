@@ -40,7 +40,7 @@
     <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
   </symbol>
   <symbol id="ico-config" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06-.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
   </symbol>
 </svg>
 
@@ -204,7 +204,6 @@
 <section id="tab-respaldo" class="tab-content"><div class="card"><h2>💾 Copias de seguridad</h2><p class="section-hint">Descarga un libro Excel con los registros del sistema para consultar y respaldar la información. También puedes restaurarlo en este equipo.</p><div class="addon-actions"><button class="btn btn-primary" onclick="exportExcelBackup()">⬇ Descargar base de datos Excel</button><label class="btn btn-outline">⬆ Restaurar desde Excel<input type="file" accept=".xlsx" onchange="importExcelBackup(event)" hidden></label><button class="btn btn-outline" onclick="exportBackup()">⬇ Respaldo JSON</button><label class="btn btn-outline">⬆ Restaurar JSON<input type="file" id="backup-file" accept=".json,application/json" onchange="importBackup(event)" hidden></label></div><h3>Copias automáticas locales (últimas 5)</h3><div id="automatic-backups" class="addon-list"></div><p class="backup-warning">⚠ Excel es un respaldo editable, no una base de datos multiusuario en vivo. Los datos activos siguen guardándose en este navegador. Haz una copia antes de restaurar.</p></div></section>
 <section id="tab-analitica" class="tab-content"><div class="card"><h2>📈 Reportes avanzados</h2><p class="section-hint">Ganancia bruta estimada según el costo actual registrado de cada producto. No incluye gastos ni impuestos adicionales.</p><div id="advanced-kpis" class="addon-kpis"></div><h3>Ventas por categoría</h3><div id="category-chart" class="mini-chart"></div><h3>Productos más vendidos</h3><div id="advanced-products" class="addon-list"></div></div></section>
   <!-- POS -->
-  <!-- MÓDULO 1: PUNTO DE VENTA. Búsqueda, cliente, carrito y cobro. -->
   <section id="tab-pos" class="tab-content active">
     <div class="pos-grid">
       <div class="card">
@@ -212,7 +211,6 @@
           <div class="window-title">
             <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-pos"/></svg></span>
             <h2>Productos disponibles</h2>
-            
           </div>
         </div>
 
@@ -248,7 +246,6 @@
         <div class="window-title pos-panel-title" style="margin-bottom:0.65rem;">
           <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-store"/></svg></span>
           <h2>Venta y cobro</h2>
-          
         </div>
         <div class="pos-quick-total" aria-live="polite">
           <span>Total actual</span>
@@ -309,7 +306,6 @@
         <div class="totals-row"><span id="pos-igv-label">IGV (18%):</span><span id="pos-igv">S/ 0.00</span></div>
         <div class="totals-row totals-final"><span>TOTAL:</span><span id="pos-total">S/ 0.00</span></div>
 
-        <!-- Vuelto de la venta -->
         <div class="change-box">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
             <label for="cash-received" style="font-size:0.82rem;font-weight:700;white-space:nowrap;">Monto recibido (S/):</label>
@@ -330,7 +326,6 @@
   </section>
 
   <!-- NUEVO PRODUCTO -->
-  <!-- MÓDULO 2: REGISTRO DE NUEVOS PRODUCTOS. -->
   <section id="tab-nuevo-prod" class="tab-content">
     <div class="card" style="max-width: 680px; margin: 0 auto;">
       <div class="card-header">
@@ -394,7 +389,6 @@
   </section>
 
   <!-- INVENTARIO -->
-  <!-- MÓDULO 3: INVENTARIO. Listado y mantenimiento de productos. -->
   <section id="tab-inventario" class="tab-content">
     <div class="card">
       <div class="card-header">
@@ -422,7 +416,6 @@
   </section>
 
   <!-- CLIENTES -->
-  <!-- MÓDULO 4: CLIENTES. Alta, edición y eliminación. -->
   <section id="tab-clientes" class="tab-content">
     <div class="card">
       <div class="card-header">
@@ -445,7 +438,6 @@
   </section>
 
   <!-- REPORTES -->
-  <!-- MÓDULO 5: REPORTES Y EXPORTACIÓN DE INFORMACIÓN. -->
   <section id="tab-reportes" class="tab-content">
     <div class="kpi-grid">
       <div class="kpi-card"><div class="kpi-label">Ingresos Totales</div><div class="kpi-value" id="kpi-total">S/ 0.00</div></div>
@@ -486,7 +478,6 @@
   </section>
 
   <!-- CONFIGURACIÓN -->
-  <!-- MÓDULO 6: CONFIGURACIÓN DEL NEGOCIO Y APARIENCIA. -->
   <section id="tab-config" class="tab-content">
     <div class="config-tabs" role="tablist" aria-label="Secciones de configuración">
       <button type="button" class="active" role="tab" aria-selected="true" data-config-tab="appearance">Apariencia</button>
@@ -644,7 +635,7 @@
   </div>
 </div>
 
-<!-- MODAL EDITAR PRODUCTO -->
+<!-- MODAL CATEGORÍAS -->
 <div id="category-modal" class="modal-overlay no-print"><div class="modal category-modal">
 <div class="category-head"><div><span class="category-eyebrow">ORGANIZACIÓN DEL CATÁLOGO</span><h2>✦ Mis categorías</h2><p>Crea, edita o elimina categorías.</p></div><button type="button" class="btn btn-outline btn-sm" onclick="closeModal('category-modal')">Cerrar</button></div>
 <form onsubmit="saveCategory(event)"><label for="category-name">Nombre de categoría</label><div class="category-add-row"><input id="category-name" maxlength="60" required placeholder="Ej.: Repuestos, Parlantes..."><button class="btn btn-primary" type="submit">+ Guardar</button></div></form>
@@ -655,6 +646,8 @@
 <div id="category-edit-fields" class="form-group"><label for="category-edit-name">Nuevo nombre</label><input id="category-edit-name" maxlength="60"></div>
 <div class="modal-actions"><button class="btn btn-outline" onclick="closeModal('category-action-modal')">Cancelar</button><button class="btn btn-primary" id="category-action-confirm" type="button">Guardar</button></div>
 </div></div>
+
+<!-- MODAL EDITAR PRODUCTO -->
 <div id="product-modal" class="modal-overlay no-print">
   <div class="modal">
     <div class="window-title" style="margin-bottom:1rem;">
@@ -722,7 +715,7 @@
   </div>
 </div>
 
-<!-- MODAL EDITAR USUARIO (CORREO, CONTRASEÑA Y PERFIL) -->
+<!-- MODAL EDITAR USUARIO -->
 <div id="edit-user-modal" class="modal-overlay no-print" aria-hidden="true">
   <div class="modal" style="max-width:460px;">
     <div class="window-title" style="margin-bottom:0.85rem;">
@@ -753,7 +746,7 @@
   </div>
 </div>
 
-<!-- MODAL COMPROBANTE -->
+<!-- MODAL ETIQUETA Y COMPROBANTE -->
 <div id="label-modal" class="modal-overlay">
   <div class="modal label-modal-box"><h2 class="no-print">Etiqueta para producto</h2>
     <div class="no-print label-settings"><label for="label-copies">Cantidad de etiquetas</label><input type="number" id="label-copies" min="1" max="100" value="1" oninput="renderProductLabels()"></div>
@@ -786,7 +779,7 @@
   </div>
 </div>
 
-<!-- Bienvenida breve después de autenticar al usuario -->
+<!-- BIENVENIDA -->
 <div id="welcome-screen" class="welcome-screen" hidden aria-live="polite" aria-label="Bienvenido a MÍA STORE">
   <div class="welcome-panel">
     <div class="welcome-mark">M</div>
@@ -800,39 +793,23 @@
 </div>
 
 <!-- AUTENTICACIÓN CON SUPABASE -->
-<div id="auth-overlay"
-     class="auth-overlay"
-     role="dialog"
-     aria-modal="true"
-     aria-labelledby="auth-title">
-
+<div id="auth-overlay" class="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
   <div class="auth-shell">
-
     <section class="auth-showcase" aria-hidden="true">
       <div class="auth-showcase-brand">
         <span class="auth-showcase-logo">M</span>
         <strong>MÍA STORE</strong>
       </div>
-
       <div class="auth-showcase-content">
-        <span class="auth-kicker">
-          VENTAS · INVENTARIO · CLIENTES
-        </span>
-
+        <span class="auth-kicker">VENTAS · INVENTARIO · CLIENTES</span>
         <h2>Todo tu negocio, organizado en un solo lugar.</h2>
-
-        <p>
-          Controla ventas, caja, productos y comprobantes
-          desde una interfaz rápida y clara.
-        </p>
-
+        <p>Controla ventas, caja, productos y comprobantes desde una interfaz rápida y clara.</p>
         <div class="auth-showcase-points">
           <span>✓ Punto de venta</span>
           <span>✓ Inventario</span>
           <span>✓ Reportes</span>
         </div>
       </div>
-
       <div class="auth-monthly-animation" aria-hidden="true">
         <span class="auth-monthly-animation__orb auth-monthly-animation__orb--one"></span>
         <span class="auth-monthly-animation__orb auth-monthly-animation__orb--two"></span>
@@ -841,123 +818,56 @@
     </section>
 
     <section class="auth-card">
-
       <div class="auth-brand">
         <span class="auth-logo">M</span>
         <div>
           <h2 id="auth-title">Bienvenido</h2>
-          <small>
-            MÍA STORE · Servicio Técnico y Venta de Accesorios
-          </small>
+          <small>MÍA STORE · Servicio Técnico y Venta de Accesorios</small>
         </div>
       </div>
-
-      <p id="auth-message"
-         class="auth-message"
-         role="status"
-         aria-live="polite">
+      <p id="auth-message" class="auth-message" role="status" aria-live="polite">
         Accede con tu cuenta de Supabase para continuar.
       </p>
 
-      <!-- INICIO DE SESIÓN -->
       <form id="auth-login-form" class="auth-form">
-
         <label>
           Correo electrónico
           <div class="auth-input-wrap">
             <span aria-hidden="true">👤</span>
-            <input
-              type="email"
-              name="email"
-              id="auth-login-email"
-              required
-              autocomplete="email"
-              placeholder="Correo electrónico">
+            <input type="email" name="email" id="auth-login-email" required autocomplete="email" placeholder="Correo electrónico">
           </div>
         </label>
-
         <label>
           Contraseña
           <div class="auth-input-wrap">
             <span aria-hidden="true">🔒</span>
-            <input
-              id="auth-login-password"
-              name="password"
-              type="password"
-              required
-              autocomplete="current-password"
-              placeholder="Tu contraseña">
-
-            <button
-              type="button"
-              class="auth-password-toggle"
-              data-password-target="auth-login-password"
-              aria-label="Mostrar contraseña">
-              Mostrar
-            </button>
+            <input id="auth-login-password" name="password" type="password" required autocomplete="current-password" placeholder="Tu contraseña">
+            <button type="button" class="auth-password-toggle" data-password-target="auth-login-password" aria-label="Mostrar contraseña">Mostrar</button>
           </div>
         </label>
-
-        <button
-          class="btn btn-primary auth-submit"
-          type="submit">
-          <span>Iniciar sesión</span>
-        </button>
-
-        <button
-          type="button"
-          class="auth-link"
-          id="auth-forgot">
-          ¿Olvidaste tu contraseña?
-        </button>
-
+        <button class="btn btn-primary auth-submit" type="submit"><span>Iniciar sesión</span></button>
+        <button type="button" class="auth-link" id="auth-forgot">¿Olvidaste tu contraseña?</button>
       </form>
 
-      <!-- CREACIÓN LOCAL DESACTIVADA -->
       <form id="auth-setup-form" class="auth-form" hidden>
-        <p>
-          Los usuarios se administran mediante Supabase.
-        </p>
+        <p>Los usuarios se administran mediante Supabase.</p>
       </form>
 
-      <!-- RECUPERACIÓN DE CONTRASEÑA -->
       <form id="auth-recovery-form" class="auth-form" hidden>
-
         <h3>Recuperar contraseña</h3>
-
         <label>
           Correo electrónico
-          <input
-            name="email"
-            type="email"
-            autocomplete="email"
-            required
-            placeholder="correo@ejemplo.com">
+          <input name="email" type="email" autocomplete="email" required placeholder="correo@ejemplo.com">
         </label>
-
-        <button
-          class="btn btn-primary auth-submit"
-          type="submit">
-          Enviar enlace de recuperación
-        </button>
-
-        <button
-          type="button"
-          class="auth-link"
-          id="auth-back">
-          Volver al inicio de sesión
-        </button>
-
+        <button class="btn btn-primary auth-submit" type="submit">Enviar enlace de recuperación</button>
+        <button type="button" class="auth-link" id="auth-back">Volver al inicio de sesión</button>
       </form>
 
-      <small class="auth-disclaimer">
-        Acceso con Supabase Auth.
-        Los permisos se consultan desde public.profiles.
-      </small>
-
+      <small class="auth-disclaimer">Acceso con Supabase Auth. Los permisos se consultan desde public.profiles.</small>
     </section>
   </div>
 </div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
@@ -969,6 +879,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
 <script src="supabase-auth.js"></script>
+<script src="supabase-store.js"></script>
 <script src="admin-users-ui.js"></script>
 <script>
 (function(){
