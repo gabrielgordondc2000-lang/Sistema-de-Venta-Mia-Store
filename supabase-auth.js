@@ -172,7 +172,7 @@
     // Consulta sin depender de created_at (evita error 42703)
     const { data: profiles, error } = await client
       .from('profiles')
-      .select('id, name, role')
+      .select('id, name, role, email')
       .order('name', { ascending: true });
 
     if (error) {
@@ -184,12 +184,13 @@
     let emailById = new Map();
     if (isAdmin) {
       try {
-        const { data: fnData } = await client.functions.invoke('admin-list-users');
+        const { data: fnData, error: fnError } = await client.functions.invoke('admin-list-users');
+        if (fnError) console.error('Error admin-list-users:', fnError);
         if (Array.isArray(fnData?.users)) {
           emailById = new Map(fnData.users.map(u => [u.id, u.email || '']));
         }
-      } catch {
-        // Si admin-list-users no está desplegada aún, se muestran perfiles igualmente
+      } catch (err) {
+        console.error('Excepción admin-list-users:', err);
       }
     }
 
@@ -204,7 +205,7 @@
       const displayName = p.name || 'Usuario sin nombre';
       const roleLabel = toUiRole(p.role);
       const isSelf = p.id === account.id;
-      const email = emailById.get(p.id) || (isSelf ? (account.email || '') : '');
+      const email = p.email || emailById.get(p.id) || (isSelf ? (account.email || '') : '');
       profilesCache.set(p.id, { ...p, email });
 
       return `
@@ -271,6 +272,12 @@
         throw new Error(data.error);
       }
 
+      // Sincronizar correo en public.profiles por si la Edge Function no lo guardó
+      const createdId = data?.user?.id || data?.id;
+      if (createdId) {
+        await client.from('profiles').update({ email: payload.email }).eq('id', createdId);
+      }
+
       userForm.reset();
 
       const mensajeExito = document.createElement('div');
@@ -333,11 +340,19 @@
       const payload = { id, name, email, role };
       if (password) payload.password = password;
 
+      // 1. Actualiza auth.users (correo, contraseña y metadata) vía Edge Function
       const { data, error } = await client.functions.invoke('admin-update-user', {
         body: payload
       });
-      if (error) throw new Error(error.message || 'No se pudo actualizar el usuario.');
+      if (error) throw new Error(error.message || 'No se pudo actualizar el usuario en Auth.');
       if (data?.error) throw new Error(data.error);
+
+      // 2. Actualiza public.profiles (nombre, rol y correo) para mantener ambas tablas sincronizadas
+      const { error: profileError } = await client
+        .from('profiles')
+        .update({ name, role, email })
+        .eq('id', id);
+      if (profileError) throw new Error('Se actualizó Auth, pero falló profiles: ' + profileError.message);
 
       if (account && account.id === id) {
         account = { ...account, name, email, role };
@@ -345,7 +360,7 @@
       }
 
       closeEditUserModal();
-      setUserMsg(`✅ Usuario actualizado (${email}).`);
+      setUserMsg(`✅ Usuario actualizado en Auth y profiles (${email}).`);
       await renderProfiles();
     } catch (err) {
       setUserMsg(`❌ ${err.message}`, true);
@@ -366,18 +381,26 @@
     if (!btn) return;
     const id = btn.getAttribute('data-delete-profile');
     if (typeof window.miaConfirm === 'function') {
-      const ok = await window.miaConfirm('¿Quitar este perfil de public.profiles?', {
-        title: 'Quitar perfil',
-        acceptText: 'Quitar'
+      const ok = await window.miaConfirm('¿Eliminar este usuario de Auth y de public.profiles?', {
+        title: 'Eliminar usuario',
+        acceptText: 'Eliminar'
       });
       if (!ok) return;
     }
-    const { error } = await client.from('profiles').delete().eq('id', id);
-    if (error) {
-      setUserMsg(`❌ ${error.message}`, true);
-    } else {
-      setUserMsg('✅ Perfil eliminado.');
+
+    try {
+      // Intenta eliminar de auth.users + profiles mediante Edge Function
+      const { data, error } = await client.functions.invoke('admin-delete-user', {
+        body: { id }
+      });
+      if (error) throw new Error(error.message || 'No se pudo eliminar en Auth.');
+      if (data?.error) throw new Error(data.error);
+
+      await client.from('profiles').delete().eq('id', id);
+      setUserMsg('✅ Usuario eliminado de Auth y profiles.');
       await renderProfiles();
+    } catch (err) {
+      setUserMsg(`❌ ${err.message}`, true);
     }
   });
 
