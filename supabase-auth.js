@@ -84,6 +84,14 @@
     modal.style.display = 'none';
   }
 
+  window.closeEditUserModal = closeEditUserModal;
+
+  el('edit-user-cancel')?.addEventListener('click', closeEditUserModal);
+
+  el('edit-user-modal')?.addEventListener('click', e => {
+    if (e.target === e.currentTarget) closeEditUserModal();
+  });
+
   window.isAdmin = () => account?.role === 'admin';
 
   function setView(view) {
@@ -194,23 +202,20 @@
 
     listEl.innerHTML = rows.map(p => {
       const displayName = p.name || 'Usuario sin nombre';
-      const roleVal = normalizeRole(p.role);
+      const roleLabel = toUiRole(p.role);
       const isSelf = p.id === account.id;
       const email = emailById.get(p.id) || (isSelf ? (account.email || '') : '');
       profilesCache.set(p.id, { ...p, email });
 
       return `
-        <div class="addon-row" style="display:flex;gap:0.5rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0.65rem;border:1px solid var(--border,#e5e7eb);border-radius:8px;margin-bottom:0.45rem;">
-          <div>
+        <div class="addon-row" style="display:flex;gap:0.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:0.75rem;border:1px solid var(--border,#e5e7eb);border-radius:8px;margin-bottom:0.5rem;">
+          <div style="display:flex;flex-direction:column;gap:0.15rem;min-width:0;">
             <strong>${escapeHtml(displayName)}</strong>
-            ${email ? `<div style="font-size:0.84rem;color:var(--text-muted);">${escapeHtml(email)}</div>` : ''}
             <small style="color:var(--text-muted);">ID: ${escapeHtml(p.id)}</small>
+            <div style="font-size:0.84rem;color:var(--text-muted);">Correo: ${email ? escapeHtml(email) : 'Sin correo'}</div>
+            <div style="font-size:0.84rem;color:var(--text-muted);">Rol: ${escapeHtml(roleLabel)}</div>
           </div>
           <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;">
-            <select data-role-id="${escapeHtml(p.id)}" ${!isAdmin || isSelf ? 'disabled' : ''}>
-              <option value="vendedor" ${roleVal === 'vendedor' ? 'selected' : ''}>Vendedor</option>
-              <option value="admin" ${roleVal === 'admin' ? 'selected' : ''}>Administrador</option>
-            </select>
             ${isAdmin
               ? `<button type="button" class="btn btn-outline btn-sm" data-edit-user="${escapeHtml(p.id)}">Editar correo / clave</button>`
               : ''}
@@ -334,6 +339,11 @@
       if (error) throw new Error(error.message || 'No se pudo actualizar el usuario.');
       if (data?.error) throw new Error(data.error);
 
+      if (account && account.id === id) {
+        account = { ...account, name, email, role };
+        render();
+      }
+
       closeEditUserModal();
       setUserMsg(`✅ Usuario actualizado (${email}).`);
       await renderProfiles();
@@ -341,21 +351,6 @@
       setUserMsg(`❌ ${err.message}`, true);
     } finally {
       if (btn) btn.disabled = false;
-    }
-  });
-
-  el('user-list')?.addEventListener('change', async e => {
-    const sel = e.target.closest('select[data-role-id]');
-    if (!sel) return;
-    const id = sel.getAttribute('data-role-id');
-    const role = toDbRole(sel.value);
-    const { error } = await client.from('profiles').update({ role }).eq('id', id);
-    if (error) {
-      setUserMsg(`❌ ${error.message}`, true);
-      await renderProfiles();
-    } else {
-      setUserMsg(`✅ Rol actualizado a ${toUiRole(role)}.`);
-      await renderProfiles();
     }
   });
 
