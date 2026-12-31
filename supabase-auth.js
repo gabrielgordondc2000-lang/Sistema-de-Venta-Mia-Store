@@ -169,7 +169,6 @@
     if (!listEl) return;
     listEl.innerHTML = '<p class="field-help">Cargando perfiles...</p>';
 
-    // Consulta sin depender de created_at (evita error 42703)
     const { data: profiles, error } = await client
       .from('profiles')
       .select('id, name, role, email')
@@ -272,7 +271,6 @@
         throw new Error(data.error);
       }
 
-      // Sincronizar correo en public.profiles por si la Edge Function no lo guardó
       const createdId = data?.user?.id || data?.id;
       if (createdId) {
         await client.from('profiles').update({ email: payload.email }).eq('id', createdId);
@@ -340,14 +338,12 @@
       const payload = { id, name, email, role };
       if (password) payload.password = password;
 
-      // 1. Actualiza auth.users (correo, contraseña y metadata) vía Edge Function
       const { data, error } = await client.functions.invoke('admin-update-user', {
         body: payload
       });
       if (error) throw new Error(error.message || 'No se pudo actualizar el usuario en Auth.');
       if (data?.error) throw new Error(data.error);
 
-      // 2. Actualiza public.profiles (nombre, rol y correo) para mantener ambas tablas sincronizadas
       const { error: profileError } = await client
         .from('profiles')
         .update({ name, role, email })
@@ -389,7 +385,6 @@
     }
 
     try {
-      // Intenta eliminar de auth.users + profiles mediante Edge Function
       const { data, error } = await client.functions.invoke('admin-delete-user', {
         body: { id }
       });
@@ -431,7 +426,7 @@
 
   async function readProfile(user) {
     const { data, error } = await client.from('profiles')
-      .select('id, role').eq('id', user.id).maybeSingle();
+      .select('id, role, name').eq('id', user.id).maybeSingle();
     if (error) throw new Error('No se pudo consultar profiles. Revisa la política RLS: ' + error.message);
     if (!data) throw new Error('No existe un perfil para este usuario. Verifica profiles.id y Authentication Users.');
     const role = normalizeRole(data.role);
@@ -440,7 +435,7 @@
     return {
       id: user.id,
       email: user.email || '',
-      name: user.user_metadata?.name || user.email || 'Usuario',
+      name: data.name || user.user_metadata?.name || user.email || 'Usuario',
       role
     };
   }
@@ -450,14 +445,14 @@
     if (token !== generation || signingOut) return;
     const alreadyActive = lastActivatedUser === profile.id && account?.role === profile.role;
     account = profile;
-    window.miaActiveProfile = { id: profile.id, role: profile.role };
+    window.miaActiveProfile = { id: profile.id, role: profile.role, name: profile.name };
     if (overlay) { overlay.hidden = true; overlay.style.setProperty('display', 'none', 'important'); }
     document.body.classList.remove('login-locked');
     render();
     if (alreadyActive) return;
     lastActivatedUser = profile.id;
     window.dispatchEvent(new CustomEvent('mia-local-session-active', {
-      detail: { id: profile.id, role: profile.role }
+      detail: { id: profile.id, role: profile.role, name: profile.name }
     }));
     if (typeof originalSwitchTab === 'function') window.switchTab('dashboard');
     const welcome = el('welcome-screen');
@@ -476,7 +471,7 @@
       if (error) throw error;
       user = data.session?.user;
     }
-    if (token !== generation || signingOut || loginBusy && !user) return;
+    if (token !== generation || signingOut || (loginBusy && !user)) return;
     if (!user) { lock(); return; }
     await activateSession(user, token);
   }
@@ -643,3 +638,4 @@
     document.addEventListener('DOMContentLoaded', ensureUserFormVisible);
   })();
 })();
+

@@ -14,6 +14,26 @@
   <title>Mia Store - Venta e Inventario</title>
   <link rel="stylesheet" href="styles.css">
 
+<style>
+/* Organización del encabezado de Reportes y Ventas */
+#tab-reportes .reports-header { display:flex; flex-direction:column; align-items:stretch; gap:1rem; padding:1.25rem; }
+#tab-reportes .reports-title { display:flex; align-items:center; gap:.75rem; }
+#tab-reportes .reports-title h2 { margin:0; }
+#tab-reportes .reports-controls { display:flex; flex-direction:column; gap:.85rem; width:100%; min-width:0; }
+#tab-reportes .reports-filters { display:grid; grid-template-columns:minmax(120px,.7fr) minmax(145px,1fr) minmax(145px,1fr) minmax(200px,1.6fr); gap:.75rem; align-items:end; }
+#tab-reportes .reports-filter { display:flex; flex-direction:column; gap:.35rem; min-width:0; font-size:.82rem; font-weight:700; color:var(--text-muted,#64748b); }
+#tab-reportes .reports-filter input, #tab-reportes .reports-filter select { width:100%; min-width:0; max-width:none; box-sizing:border-box; margin:0; }
+#tab-reportes .reports-actions { display:flex; justify-content:flex-end; align-items:center; gap:.65rem; flex-wrap:wrap; }
+#tab-reportes .reports-actions .btn { white-space:normal; }
+@media(max-width:900px) { #tab-reportes .reports-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:480px) { #tab-reportes .reports-header { padding:1rem; } #tab-reportes .reports-filters { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; } #tab-reportes .reports-search { grid-column:1/-1; } #tab-reportes .reports-actions { justify-content:stretch; } #tab-reportes .reports-actions .btn { flex:1 1 100%; } }
+/* Cámara solo en celulares y tablets pequeñas */
+#tab-pos .search-bar button[onclick="openBarcodeScanner()"] { display:none !important; }
+@media (max-width:768px) {
+  #tab-pos .search-bar button[onclick="openBarcodeScanner()"] { display:inline-flex !important; }
+  #barcode-take-photo { width:100%; margin:.65rem 0; }
+}
+</style>
 </head>
 <body class="theme-pink font-normal">
 <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
@@ -168,11 +188,10 @@
     <div id="cash-history" class="addon-list cash-history"></div>
   </div>
 </section>
-<section id="tab-compras" class="tab-content"><div class="card"><h2>📦 Proveedores y compras</h2><div class="addon-two"><form id="supplier-form" class="addon-form"><h3>Nuevo proveedor</h3><label>Nombre<input name="name" required maxlength="120"></label><label>RUC o documento<input name="doc" maxlength="20"></label><label>Teléfono<input name="phone" maxlength="30"></label><button class="btn btn-primary">Guardar proveedor</button></form><form id="purchase-form" class="addon-form"><h3>Registrar compra y sumar stock</h3><label>Proveedor<select id="purchase-supplier" name="supplier" required></select></label><label>Producto<select id="purchase-product" name="product" required></select></label><label>Cantidad<input name="qty" type="number" min="1" step="1" required></label><label>Costo unitario (S/)<input name="cost" type="number" min="0" step="0.01" required></label><button class="btn btn-primary">Registrar compra</button></form></div><h3>Proveedores</h3><div id="supplier-list" class="addon-list"></div><h3>Compras recientes</h3><div id="purchase-list" class="addon-list"></div></div></section>
+<section id="tab-compras" class="tab-content"><div class="card"><h2>📦 Proveedores y Compras</h2><div class="addon-two"><form id="supplier-form" class="addon-form"><h3>Nuevo proveedor</h3><label>Nombre<input name="name" required maxlength="120"></label><label>RUC o documento<input name="doc" maxlength="20"></label><label>Teléfono<input name="phone" maxlength="30"></label><button class="btn btn-primary">Guardar proveedor</button></form><form id="purchase-form" class="addon-form"><h3>Registrar compra y sumar stock</h3><label>Proveedor<select id="purchase-supplier" name="supplier" required></select></label><label>Producto<select id="purchase-product" name="product" required></select></label><label>Cantidad<input name="qty" type="number" min="1" step="1" required></label><label>Costo unitario (S/)<input name="cost" type="number" min="0" step="0.01" required></label><button class="btn btn-primary">Registrar compra</button></form></div><h3>Proveedores</h3><div id="supplier-list" class="addon-list"></div><h3>Compras recientes</h3><div id="purchase-list" class="addon-list"></div></div></section>
 <section id="tab-seguridad" class="tab-content">
   <div class="card">
     <h2>🔐 Usuarios y perfiles</h2>
-    <p class="section-hint">Los perfiles se consultan y crean en Supabase (Auth + tabla profiles).</p>
     <div id="active-user"></div>
 
     <form id="user-form" class="addon-form">
@@ -428,7 +447,7 @@
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Doc</th><th>Número</th><th>Nombre / Razón Social</th><th>Dirección / Tel</th><th>Acción</th></tr>
+            <tr><th>Doc</th><th>Número</th><th>Nombre / Razón Social</th><th>Dirección</th><th>Teléfono</th><th>Acción</th></tr>
           </thead>
           <tbody id="clients-tbody"></tbody>
         </table>
@@ -446,25 +465,25 @@
       <div class="kpi-card"><div class="kpi-label">Stock Crítico (&le;2)</div><div class="kpi-value" id="kpi-low" style="color:var(--danger);">0</div></div>
     </div>
     <div class="card">
-      <div class="card-header">
-        <div class="window-title">
-          <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-reports"/></svg></span>
-          <h2>Reportes y Ventas</h2>
+              <div class="card-header reports-header">
+          <div class="window-title reports-title">
+            <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-reports"/></svg></span>
+            <h2>Reportes y Ventas</h2>
+          </div>
+          <div class="reports-controls">
+            <div class="reports-filters">
+              <label class="reports-filter"><span>Tipo</span><select id="rep-type" onchange="renderReports()"><option value="Todos">Todos</option><option value="BOLETA">Boletas</option><option value="FACTURA">Facturas</option></select></label>
+              <label class="reports-filter"><span>Desde</span><input type="date" id="rep-from" onchange="renderReports()"></label>
+              <label class="reports-filter"><span>Hasta</span><input type="date" id="rep-to" onchange="renderReports()"></label>
+              <label class="reports-filter reports-search"><span>Buscar</span><input type="search" id="rep-search" placeholder="Comprobante o cliente" oninput="renderReports()"></label>
+            </div>
+            <div class="reports-actions">
+              <button type="button" class="btn btn-outline" onclick="exportCSV()">⬇ CSV</button>
+              <button type="button" class="btn btn-danger danger-clear" onclick="deleteAllSales()">🗑 Eliminar todas las ventas</button>
+            </div>
+          </div>
         </div>
-        <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-          <select id="rep-type" style="width:auto;" onchange="renderReports()">
-            <option value="Todos">Todos</option>
-            <option value="BOLETA">Boletas</option>
-            <option value="FACTURA">Facturas</option>
-          </select>
-          <label class="report-filter">Desde<input type="date" id="rep-from" style="width:auto;" onchange="renderReports()"></label>
-          <label class="report-filter">Hasta<input type="date" id="rep-to" style="width:auto;" onchange="renderReports()"></label>
-          <input type="search" id="rep-search" placeholder="Buscar comprobante o cliente" oninput="renderReports()">
-          <button class="btn btn-outline" onclick="exportCSV()">⬇ CSV</button>
-          <button type="button" class="btn btn-danger danger-clear" onclick="deleteAllSales()">🗑 Eliminar todas las ventas</button>
-        </div>
-      </div>
-      <div class="table-wrap">
+<div class="table-wrap">
         <table>
           <thead>
             <tr><th>N°</th><th>Fecha</th><th>Cliente</th><th>Total</th><th>Acción</th></tr>
@@ -499,6 +518,12 @@
             <button type="button" class="swatch" data-theme="emerald" style="background:#059669;" onclick="setTheme('emerald')"></button>
             <button type="button" class="swatch" data-theme="violet" style="background:#7c3aed;" onclick="setTheme('violet')"></button>
             <button type="button" class="swatch" data-theme="amber" style="background:#d97706;" onclick="setTheme('amber')"></button>
+            <button type="button" class="swatch" data-theme="teal" style="background:#0f766e;" title="Teal" aria-label="Color Teal" onclick="setTheme('teal')"></button>
+            <button type="button" class="swatch" data-theme="cyan" style="background:#0e7490;" title="Cyan" aria-label="Color Cyan" onclick="setTheme('cyan')"></button>
+            <button type="button" class="swatch" data-theme="indigo" style="background:#4338ca;" title="Indigo" aria-label="Color Indigo" onclick="setTheme('indigo')"></button>
+            <button type="button" class="swatch" data-theme="coral" style="background:#c2410c;" title="Coral" aria-label="Color Coral" onclick="setTheme('coral')"></button>
+            <button type="button" class="swatch" data-theme="burgundy" style="background:#9f1239;" title="Burgundy" aria-label="Color Burgundy" onclick="setTheme('burgundy')"></button>
+            <button type="button" class="swatch" data-theme="slate" style="background:#475569;" title="Slate" aria-label="Color Slate" onclick="setTheme('slate')"></button>
           </div>
         </div>
         <div class="two-col-grid">
@@ -592,7 +617,7 @@
     </div>
   </section>
 </main>
-<footer class="system-footer no-print">Mia Store · Versión 2.3.0 <span id="footer-session" aria-live="polite">Sin sesión</span><span id="system-clock"></span></footer>
+<footer class="system-footer no-print">Mia Store · Versión 2.3.1 <span id="footer-session" aria-live="polite">Sin sesión</span><span id="system-clock"></span></footer>
 
 <!-- MENÚ INFERIOR PARA DISPOSITIVOS MÓVILES -->
 <nav class="mobile-nav no-print" aria-label="Navegación móvil">
@@ -631,6 +656,7 @@
     <video id="barcode-video" autoplay muted playsinline></video>
     <canvas id="barcode-canvas" hidden></canvas>
     <input id="barcode-image-input" type="file" accept="image/*" capture="environment" hidden>
+    <button type="button" class="btn btn-outline" id="barcode-take-photo" onclick="document.getElementById('barcode-image-input').click()">Tomar foto del codigo</button>
     <p id="barcode-status" class="field-help">Solicitando acceso a la cámara…</p>
   </div>
 </div>
@@ -690,29 +716,74 @@
   </div>
 </div>
 
-<!-- MODAL CLIENTE -->
+<!-- MODAL NUEVO CLIENTE / EDITAR CLIENTE -->
 <div id="client-modal" class="modal-overlay no-print">
-  <div class="modal">
-    <div class="window-title" style="margin-bottom:1rem;">
-      <span class="win-badge-logo"><svg width="18" height="18"><use href="#ico-clients"/></svg></span>
-      <h2>Nuevo Cliente</h2>
+    <div class="modal">
+
+        <div class="window-title" style="margin-bottom:1rem;">
+            <span class="win-badge-logo">
+                <svg width="18" height="18">
+                    <use href="#ico-clients"/>
+                </svg>
+            </span>
+            <h2 id="client-modal-title">Nuevo Cliente</h2>
+        </div>
+
+        <!-- IDENTIFICADOR DEL CLIENTE -->
+        <input type="hidden" id="cli-edit-id">
+
+        <!-- TIPO DE DOCUMENTO -->
+        <div class="form-group">
+            <label for="cli-doc-type">Tipo de Documento</label>
+            <select id="cli-doc-type">
+                <option value="DNI">DNI</option>
+                <option value="RUC">RUC</option>
+                <option value="CE">Carné de Extranjería (CE)</option>
+                <option value="PASAPORTE">Pasaporte Electrónico</option>
+            </select>
+        </div>
+
+        <!-- NÚMERO DE DOCUMENTO -->
+        <div class="form-group">
+            <label for="cli-doc-num">Número de Documento</label>
+            <input type="text" id="cli-doc-num">
+        </div>
+
+        <!-- NOMBRE O RAZÓN SOCIAL -->
+        <div class="form-group">
+            <label for="cli-name">Nombre / Razón Social</label>
+            <input type="text" id="cli-name">
+        </div>
+
+        <!-- DIRECCIÓN -->
+        <div class="form-group">
+            <label for="cli-address">Dirección</label>
+            <input type="text" id="cli-address" placeholder="Opcional">
+        </div>
+
+        <!-- TELÉFONO -->
+        <div class="form-group">
+            <label for="cli-phone">Teléfono</label>
+            <input type="text" id="cli-phone" placeholder="Opcional">
+        </div>
+
+        <!-- BOTONES -->
+        <div class="modal-actions">
+            <button type="button"
+                    class="btn btn-outline"
+                    onclick="closeModal('client-modal')">
+                Cancelar
+            </button>
+
+            <button type="button"
+                    class="btn btn-primary"
+                    id="client-save-btn"
+                    onclick="saveClient()">
+                Guardar
+            </button>
+        </div>
+
     </div>
-    <div class="form-group">
-      <label>Tipo de Documento</label>
-      <select id="cli-doc-type">
-        <option value="DNI">DNI (Boleta Electrónico)</option>
-        <option value="RUC">RUC (Factura Electrónico)</option>
-      </select>
-    </div>
-    <div class="form-group"><label>Número de Documento</label><input type="text" id="cli-doc-num"></div>
-    <div class="form-group"><label>Nombre / Razón Social</label><input type="text" id="cli-name"></div>
-    <div class="form-group"><label>Dirección</label><input type="text" id="cli-address" placeholder="Opcional"></div>
-    <div class="form-group"><label>Teléfono</label><input type="text" id="cli-phone" placeholder="Opcional"></div>
-    <div class="modal-actions">
-      <button class="btn btn-outline" onclick="closeModal('client-modal')">Cancelar</button>
-      <button class="btn btn-primary" onclick="saveClient()">Guardar</button>
-    </div>
-  </div>
 </div>
 
 <!-- MODAL EDITAR USUARIO -->
@@ -826,7 +897,7 @@
         </div>
       </div>
       <p id="auth-message" class="auth-message" role="status" aria-live="polite">
-        Accede con tu cuenta de Supabase para continuar.
+        Accede con tu cuenta para continuar.
       </p>
 
       <form id="auth-login-form" class="auth-form">
@@ -850,7 +921,7 @@
       </form>
 
       <form id="auth-setup-form" class="auth-form" hidden>
-        <p>Los usuarios se administran mediante Supabase.</p>
+        <p>Los usuarios se administran desde la interfaz de administración.</p>
       </form>
 
       <form id="auth-recovery-form" class="auth-form" hidden>
@@ -863,7 +934,7 @@
         <button type="button" class="auth-link" id="auth-back">Volver al inicio de sesión</button>
       </form>
 
-      <small class="auth-disclaimer">Acceso con Supabase Auth. Los permisos se consultan desde public.profiles.</small>
+      <small class="auth-disclaimer">Acceso con el perfil de usuarios. Los permisos se consultan desde la db.</small>
     </section>
   </div>
 </div>
@@ -874,12 +945,14 @@
 <script src="jszip.min.js"></script>
 <script src="safe-storage.js"></script>
 <script src="api-client.js"></script>
-<script src="app.js"></script>
-<script src="extras.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
-<script src="supabase-auth.js"></script>
 <script src="supabase-store.js"></script>
+<script src="supabase-bridge.js"></script>
+<script src="https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js"></script>
+  <script src="app.js"></script>
+<script src="extras.js"></script>
+<script src="supabase-auth.js"></script>
 <script src="admin-users-ui.js"></script>
 <script>
 (function(){
@@ -920,6 +993,7 @@
   });
   setTimeout(function(){positionMiaSidebar();bindMiaSidebar();var active=document.querySelector('nav.desktop-nav button.active[data-tab]');if(active)updateCurrentViewTitle(active.dataset.tab);},250);
 })();
+
 </script>
 
 </body>
