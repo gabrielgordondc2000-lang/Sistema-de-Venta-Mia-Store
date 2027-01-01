@@ -363,7 +363,10 @@
       </div>
       <div class="form-group">
         <label>Código de Barras / SKU (generado automáticamente)</label>
-        <input type="text" id="np-code" placeholder="Se generará automáticamente al abrir esta ventana" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('np-name').focus();}">
+        <div class="barcode-product-input">
+          <input type="text" id="np-code" placeholder="Escanea o escribe el código del producto" onkeydown="handleNewProductBarcodeKeydown(event)">
+          <button type="button" class="btn btn-primary btn-sm np-camera-button" onclick="openBarcodeScanner('product')" aria-label="Escanear código de producto con la cámara">📷 Escanear</button>
+        </div>
       </div>
       <div class="form-group">
         <label>Nombre del Producto</label>
