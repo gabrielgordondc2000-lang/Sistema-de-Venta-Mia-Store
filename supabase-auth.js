@@ -100,6 +100,22 @@
     if (recoveryForm) recoveryForm.hidden = view !== 'recovery';
   }
 
+  function clearLoginCredentials() {
+    if (!loginForm) return;
+    const email = el('auth-login-email');
+    const password = el('auth-login-password');
+    const toggle = loginForm.querySelector('[data-password-target="auth-login-password"]');
+    if (email) email.value = '';
+    if (password) {
+      password.value = '';
+      password.type = 'password';
+    }
+    if (toggle) {
+      toggle.textContent = 'Mostrar';
+      toggle.setAttribute('aria-label', 'Mostrar contraseña');
+    }
+  }
+
   function render() {
     const label = account?.role === 'admin' ? 'Administrador' :
       account?.role === 'vendedor' ? 'Vendedor' : 'Sin perfil';
@@ -127,6 +143,7 @@
     if (overlay) { overlay.style.removeProperty('display'); overlay.hidden = false; }
     document.body.classList.add('login-locked');
     setView('login');
+    clearLoginCredentials();
     render();
     if (text) message(text, true);
   }
@@ -513,7 +530,15 @@
   });
 
   const passwordInput = el('auth-login-password');
+  const passwordToggle = loginForm?.querySelector('[data-password-target="auth-login-password"]');
   if (passwordInput) passwordInput.type = 'password';
+  passwordToggle?.addEventListener('click', () => {
+    if (!passwordInput) return;
+    const show = passwordInput.type === 'password';
+    passwordInput.type = show ? 'text' : 'password';
+    passwordToggle.textContent = show ? 'Ocultar' : 'Mostrar';
+    passwordToggle.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+  });
 
   el('auth-forgot')?.addEventListener('click', () => {
     setView('recovery');

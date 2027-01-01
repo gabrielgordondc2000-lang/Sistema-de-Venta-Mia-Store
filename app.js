@@ -575,7 +575,9 @@ function renderPOS() {
 function handleBarcodeEnter(e) {
   if (e.key !== 'Enter') return;
   e.preventDefault();
-  const exact = products.find(p => p.code.toLowerCase() === e.target.value.trim().toLowerCase());
+  const code = String(e.target.value || '').trim();
+  if (!code) return;
+  const exact = products.find(p => String(p.code).toLowerCase() === code.toLowerCase());
   if (exact && exact.stock > 0) { addToCart(exact.id); e.target.value = ''; renderPOS(); }
   else showToast('Código no encontrado o sin stock.', true);
 }
@@ -585,6 +587,13 @@ let barcodeFrame = null;
 let barcodeDetector = null;
 let barcodeScanBusy = false;
 let barcodeScanTarget = 'pos';
+
+function setNewProductBarcode(code) {
+  const input = document.getElementById('np-code');
+  if (!input) return;
+  input.value = String(code || '').trim();
+  if (input.value) document.getElementById('np-name')?.focus();
+}
 
 function toggleMobileMenu(force) {
   const panel = document.getElementById('mobile-menu-panel');
@@ -597,8 +606,7 @@ function applyScannedBarcode(value) {
   const code = String(value || '').trim();
   if (!code) return;
   if (barcodeScanTarget === 'product') {
-    const input = document.getElementById('np-code');
-    if (input) input.value = code;
+    setNewProductBarcode(code);
     closeBarcodeScanner();
     showToast(`Código ${code} capturado.`);
     document.getElementById('np-name')?.focus();
@@ -737,7 +745,6 @@ function handleNewProductBarcodeKeydown(event) {
   event.preventDefault();
   const code = String(event.target.value || '').trim();
   if (code) {
-    showToast(`Código ${code} registrado en el campo.`);
     document.getElementById('np-name')?.focus();
   } else {
     event.target.value = generateProductBarcode();
