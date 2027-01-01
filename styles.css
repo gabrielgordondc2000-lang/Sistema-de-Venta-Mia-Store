@@ -655,7 +655,12 @@ img,canvas,svg{max-width:100%;}
 .mobile-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;}
 .mobile-menu-grid button{min-height:58px;border:1px solid var(--border,#ddd);border-radius:12px;background:var(--surface,#fff);color:var(--text,#111);text-align:left;padding:.65rem;font-weight:750;}
 .barcode-modal{width:min(92vw,560px);}
-.barcode-modal video{width:100%;max-height:65dvh;background:#111;border-radius:12px;object-fit:cover;}
+.barcode-viewfinder{position:relative;width:100%;overflow:hidden;border-radius:12px;background:#111;}
+.barcode-viewfinder video{display:block;width:100%;max-height:65dvh;background:#111;object-fit:cover;}
+.barcode-viewfinder::after{content:"";position:absolute;inset:12% 8%;border:2px solid rgba(255,255,255,.9);border-radius:12px;box-shadow:0 0 0 9999px rgba(0,0,0,.22);pointer-events:none;}
+.barcode-scan-line{position:absolute;z-index:1;left:12%;right:12%;top:18%;height:2px;background:#ef4444;box-shadow:0 0 8px #ef4444;animation:barcode-scan 2s ease-in-out infinite;pointer-events:none;}
+@keyframes barcode-scan{0%,100%{top:18%;}50%{top:82%;}}
+@media (prefers-reduced-motion:reduce){.barcode-scan-line{animation:none;}}
 @media (max-width:420px){
   main{padding-left:.45rem;padding-right:.45rem;}
   .dashboard-kpis{grid-template-columns:1fr!important;}
@@ -1784,7 +1789,6 @@ body.dark{background:linear-gradient(rgba(8,12,29,.28), rgba(8,12,29,.40)),
 #tab-pos .search-bar > button[onclick="openBarcodeScanner()"]{display:none!important;}
 @media (max-width:768px){
   #tab-pos .search-bar > button[onclick="openBarcodeScanner()"]{display:inline-flex!important;}
-  #barcode-take-photo{width:100%;margin:.65rem 0;}
 }
 #toast{position:fixed!important;top:50%!important;left:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%, -50%)!important;width:max-content;max-width:min(90vw, 440px);padding:.9rem 1.2rem!important;text-align:center!important;line-height:1.45;border-radius:14px!important;box-shadow:0 14px 40px rgba(15,23,42,.30)!important;z-index:20000!important;pointer-events:none;}
 @media (max-width:768px){
@@ -2131,6 +2135,60 @@ body:not(.dark) .modal-overlay .modal:not(.auth-card):not(#receipt-modal-box) {
   border-color:#aeb8cf !important;
   box-shadow:0 9px 24px rgba(18,32,64,.15) !important;
 }
+
+/* La ventana de edición de usuario usa el fondo del overlay como superficie. */
+#edit-user-modal .modal {
+  background:transparent !important;
+  background-image:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+
+#edit-user-modal .modal :is(input,select,textarea) {
+  background:#f7f8fc !important;
+}
+
+#edit-user-modal #edit-user-form {
+  background:transparent !important;
+  background-image:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+
+#edit-user-modal .modal-actions {
+  background:transparent !important;
+  background-image:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  justify-content:center;
+  gap:.65rem;
+}
+
+#client-modal .modal-actions,
+#product-modal .modal-actions,
+#receipt-modal .modal-actions {
+  background:transparent !important;
+  background-image:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+  justify-content:center;
+  gap:.65rem;
+}
+
+#tab-nuevo-prod .form-group:has(#np-cat) .btn {
+  margin-bottom:.65rem;
+}
+
+#tab-nuevo-prod .form-group:has(#np-cat) .modal-actions,
+#tab-nuevo-prod > .card > .modal-actions {
+  background:transparent !important;
+  background-image:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+
 /* Capas internas más definidas, sin competir con el fondo */
 body:not(.dark) .tab-content .reports-header,
 body:not(.dark) .tab-content .reports-controls,

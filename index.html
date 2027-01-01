@@ -31,7 +31,6 @@
 #tab-pos .search-bar button[onclick="openBarcodeScanner()"] { display:none !important; }
 @media (max-width:768px) {
   #tab-pos .search-bar button[onclick="openBarcodeScanner()"] { display:inline-flex !important; }
-  #barcode-take-photo { width:100%; margin:.65rem 0; }
 }
 </style>
 </head>
@@ -647,17 +646,17 @@
   </div>
 </div>
 
-<div id="barcode-modal" class="modal-overlay no-print" aria-hidden="true">
+<div id="barcode-modal" class="modal-overlay no-print" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="barcode-modal-title">
   <div class="modal barcode-modal">
     <div class="modal-actions">
-      <h2>Escanear código de barras</h2>
+      <h2 id="barcode-modal-title">Escanear código de barras</h2>
       <button type="button" class="btn btn-outline" onclick="closeBarcodeScanner()">Cerrar</button>
     </div>
-    <video id="barcode-video" autoplay muted playsinline></video>
-    <canvas id="barcode-canvas" hidden></canvas>
-    <input id="barcode-image-input" type="file" accept="image/*" capture="environment" hidden>
-    <button type="button" class="btn btn-outline" id="barcode-take-photo" onclick="document.getElementById('barcode-image-input').click()">Tomar foto del codigo</button>
-    <p id="barcode-status" class="field-help">Solicitando acceso a la cámara…</p>
+    <div class="barcode-viewfinder">
+      <video id="barcode-video" autoplay muted playsinline></video>
+      <div class="barcode-scan-line" aria-hidden="true"></div>
+    </div>
+    <p id="barcode-status" class="field-help" role="status" aria-live="polite">Solicitando acceso a la cámara…</p>
   </div>
 </div>
 

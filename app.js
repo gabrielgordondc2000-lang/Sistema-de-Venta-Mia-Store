@@ -581,6 +581,7 @@ function handleBarcodeEnter(e) {
 let barcodeStream = null;
 let barcodeFrame = null;
 let barcodeDetector = null;
+let barcodeScanBusy = false;
 
 function toggleMobileMenu(force) {
   const panel = document.getElementById('mobile-menu-panel');
@@ -608,6 +609,43 @@ let zxingScanner = null;
 let zxingControls = null;
 let barcodeScannerActive = false;
 const barcodeFormats = ['ean_13', 'ean_8', 'code_128', 'code_39', 'qr_code', 'upc_a', 'upc_e'];
+
+function stopBarcodeCamera() {
+  if (barcodeFrame) cancelAnimationFrame(barcodeFrame);
+  barcodeFrame = null;
+  barcodeScanBusy = false;
+  zxingControls?.stop();
+  zxingControls = null;
+  zxingScanner = null;
+  if (barcodeStream) barcodeStream.getTracks().forEach(track => track.stop());
+  barcodeStream = null;
+  barcodeDetector = null;
+  const video = document.getElementById('barcode-video');
+  if (video) {
+    video.pause();
+    video.srcObject = null;
+  }
+}
+
+async function startZxingScanner(video, status) {
+  if (!window.ZXingBrowser?.BrowserMultiFormatReader) {
+    status.textContent = 'No se cargó el lector de códigos. Verifica tu conexión e intenta nuevamente.';
+    return false;
+  }
+  zxingScanner = new window.ZXingBrowser.BrowserMultiFormatReader();
+  status.textContent = 'Abriendo cámara trasera…';
+  zxingControls = await zxingScanner.decodeFromConstraints(
+    { video: { facingMode: { ideal: 'environment' } }, audio: false },
+    video,
+    result => {
+      if (result && barcodeScannerActive) applyScannedBarcode(result.getText());
+    }
+  );
+  if (!barcodeScannerActive) zxingControls?.stop();
+  else status.textContent = 'Apunta al código de barras. La lectura es automática.';
+  return true;
+}
+
 async function openBarcodeScanner() {
   const modal = document.getElementById('barcode-modal');
   const video = document.getElementById('barcode-video');
@@ -618,93 +656,79 @@ async function openBarcodeScanner() {
   modal.setAttribute('aria-hidden', 'false');
   barcodeScannerActive = true;
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-    status.textContent = 'Para usar la cámara abre la web con HTTPS. También puedes tomar una foto.';
+    status.textContent = 'Para usar el escáner abre la web con HTTPS o localhost.';
     return;
   }
   try {
-    if ('BarcodeDetector' in window) {
-      barcodeDetector = new BarcodeDetector({ formats: barcodeFormats });
-      barcodeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
-      if (!barcodeScannerActive) { barcodeStream.getTracks().forEach(t => t.stop()); barcodeStream = null; return; }
-      video.srcObject = barcodeStream;
-      await video.play();
-      status.textContent = 'Apunta al código de barras. También puedes tomar una foto.';
-      scanBarcodeFrame(video);
-    } else if (window.ZXingBrowser?.BrowserMultiFormatReader) {
-      zxingScanner = new window.ZXingBrowser.BrowserMultiFormatReader();
-      status.textContent = 'Abriendo cámara trasera…';
-      zxingControls = await zxingScanner.decodeFromConstraints(
-        { video: { facingMode: { ideal: 'environment' } }, audio: false }, video,
-        (result) => { if (result && barcodeScannerActive) applyScannedBarcode(result.getText()); }
-      );
-      if (!barcodeScannerActive) zxingControls?.stop();
-      else status.textContent = 'Apunta al código de barras. También puedes tomar una foto.';
-    } else {
-      status.textContent = 'No se cargó el lector de códigos. Usa Tomar foto o verifica tu conexión.';
+    status.textContent = 'Abriendo cámara trasera…';
+    barcodeStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1280 },
+        height: { ideal: 720 }
+      },
+      audio: false
+    });
+    if (!barcodeScannerActive) {
+      stopBarcodeCamera();
+      return;
     }
+    video.srcObject = barcodeStream;
+    await video.play();
+
+    if ('BarcodeDetector' in window) {
+      try {
+        barcodeDetector = new BarcodeDetector({ formats: barcodeFormats });
+        status.textContent = 'Apunta al código de barras. La lectura es automática.';
+        scanBarcodeFrame(video);
+        return;
+      } catch (error) {
+        console.warn('BarcodeDetector no disponible:', error);
+      }
+    }
+    stopBarcodeCamera();
+    if (!barcodeScannerActive) return;
+    video.srcObject = null;
+    await startZxingScanner(video, status);
   } catch (error) {
     console.error('Cámara:', error);
+    stopBarcodeCamera();
     status.textContent = error.name === 'NotAllowedError'
       ? 'Permiso denegado. Habilita la cámara en los permisos del navegador.'
-      : 'No se pudo abrir la cámara. Prueba Tomar foto.';
+      : 'No se pudo abrir la cámara. Verifica los permisos e intenta nuevamente.';
   }
 }
 async function scanBarcodeFrame(video) {
-  if (!barcodeDetector || !barcodeStream || !barcodeScannerActive) return;
+  if (!barcodeDetector || !barcodeStream || !barcodeScannerActive || barcodeScanBusy) return;
+  barcodeScanBusy = true;
   try {
     const codes = await barcodeDetector.detect(video);
-    if (codes.length) { applyScannedBarcode(codes[0].rawValue); return; }
+    if (codes.length) {
+      applyScannedBarcode(codes[0].rawValue);
+      return;
+    }
   } catch (error) { console.debug('Lectura de fotograma:', error); }
+  barcodeScanBusy = false;
   if (barcodeScannerActive) barcodeFrame = requestAnimationFrame(() => scanBarcodeFrame(video));
 }
 function closeBarcodeScanner() {
   barcodeScannerActive = false;
-  if (barcodeFrame) cancelAnimationFrame(barcodeFrame);
-  barcodeFrame = null;
-  zxingControls?.stop(); zxingControls = null;
-  zxingScanner = null;
-  if (barcodeStream) barcodeStream.getTracks().forEach(track => track.stop());
-  barcodeStream = null;
-  const video = document.getElementById('barcode-video');
-  if (video) { video.pause(); video.srcObject = null; }
+  stopBarcodeCamera();
   const modal = document.getElementById('barcode-modal');
   if (modal) { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); }
 }
 window.openBarcodeScanner = openBarcodeScanner;
 window.closeBarcodeScanner = closeBarcodeScanner;
-document.getElementById('barcode-image-input')?.addEventListener('change', async event => {
-  const input = event.target;
-  const file = input.files?.[0];
-  if (!file) return;
-  const status = document.getElementById('barcode-status');
-  if (status) status.textContent = 'Analizando la foto…';
-  let url;
-  try {
-    let code = '';
-    if ('BarcodeDetector' in window) {
-      const bitmap = await createImageBitmap(file);
-      try {
-        const detector = new BarcodeDetector({ formats: barcodeFormats });
-        const codes = await detector.detect(bitmap);
-        code = codes[0]?.rawValue || '';
-      } finally { bitmap.close?.(); }
-    } else if (window.ZXingBrowser?.BrowserMultiFormatReader) {
-      url = URL.createObjectURL(file);
-      const reader = new window.ZXingBrowser.BrowserMultiFormatReader();
-      const result = await reader.decodeFromImageUrl(url);
-      code = result?.getText() || '';
-    } else {
-      throw new Error('No se cargó el lector de códigos. Comprueba tu conexión.');
-    }
-    if (code) applyScannedBarcode(code);
-    else if (status) status.textContent = 'No se detectó un código. Toma otra foto con buena luz y enfoque.';
-  } catch (error) {
-    console.error('Foto de código:', error);
-    if (status) status.textContent = 'No se pudo leer el código de la foto. Prueba con mejor enfoque.';
-  } finally {
-    if (url) URL.revokeObjectURL(url);
-    input.value = '';
+document.getElementById('barcode-modal')?.addEventListener('click', event => {
+  if (event.target === event.currentTarget) closeBarcodeScanner();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.getElementById('barcode-modal')?.classList.contains('open')) {
+    closeBarcodeScanner();
   }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) closeBarcodeScanner();
 });
 
 function updateDynamicClientPanel() {
